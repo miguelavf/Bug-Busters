@@ -36,5 +36,5 @@ volumes:
   postgres_data:
 
 networks:
-  proyecto_network:
+  parrilla_network:
     driver: bridge
