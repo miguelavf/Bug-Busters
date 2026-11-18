@@ -1,0 +1,151 @@
+:root {
+    --color-primary: #ffffff;
+    --color-secondary: rgb(0, 0, 70);
+    --color-terciario: #ba0000;
+}
+
+body {
+    font-family: "Fira", sans-serif;
+    background-color: var(--color-primary);
+    margin: 0;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--color-secondary);
+    padding: 0 20px;
+    box-sizing: border-box;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--color-terciario);
+    font-size: 25px;
+    font-weight: bold;
+    padding: 5px 0;
+}
+
+.logo-img {
+    width: 45px;
+    height: 45px;
+    object-fit: cover;
+    image-rendering: -webkit-optimize-contrast; 
+    image-rendering: crisp-edges;
+}
+
+.nav-links {
+    display: flex;
+}
+
+.navbar .nav-links a {
+    text-decoration: none;
+    color: var(--color-primary);
+    padding: 20px 15px;
+    font-size: 20px;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+.navbar .nav-links a:hover, .navbar .nav-links a.active {
+    text-decoration: underline;
+    color: var(--color-terciario);
+}
+
+.footer {
+    display: flex;
+    justify-content: center;
+    background-color: var(--color-secondary);
+    color: white;
+}
+
+.col-icono {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.col-icono svg {
+    width: 75px;
+    height: 75px;
+    fill: var(--color-terciario);
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.footer-col {
+    align-items: center;
+    text-align: center;
+}
+
+.footer-col:not(:last-child) {
+  border-right: 1px dashed var(--color-primary);
+  padding-right: 20px;
+}
+
+.footer-col:not(:first-child) {
+  padding-left: 20px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--color-terciario);
+}
+
+.info-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  display: inline-block;
+  text-align: center;
+}
+
+.info-lista li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.info-lista.horarios {
+  align-items: center;
+}
+
+.info-lista.horarios li {
+  justify-content: center;
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 55% 45%;
+    width: 100%;
+}
+
+#parrilla3 {
+    width: 80%;
+    heigth: 100%;
+    padding: 70px;
+}
