@@ -3,20 +3,20 @@ const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
 
-// express() crea la aplicación servidor (Slide 50).
+// express() crea la aplicación servidor.
 const app = express();
 
-// Puerto donde escucha el backend: en desarrollo usamos 3000 (Slide 51).
+// Puerto donde escucha el backend: en desarrollo usamos 3000.
 // Además frontend/menu.js apunta a http://localhost:3000/api/comidas.
 const port = Number(process.env.PORT) || 3000;
+
 
 // --- MIDDLEWARES ---
 
 // cors() permite que el navegador acepte respuestas cuando el front se abre desde otro puerto (ej. Live Server).
 app.use(cors());
 
-// express.json() lee el body de las requests (POST, PUT, PATCH) cuando viene en formato JSON
-// y lo guarda como objeto JavaScript en req.body (Slides 19 y 35).
+// express.json() lee el body de las requests (POST, PUT, PATCH) cuando viene en formato JSON y lo guarda como objeto JavaScript en req.body.
 app.use(express.json());
 
 // Si el cliente manda un JSON mal escrito, respondemos 400 Bad Request en lugar de 500.
@@ -31,10 +31,12 @@ app.use((err, req, res, next) => {
 app.use("/images", express.static(path.join(__dirname, "../images")));
 app.use(express.static(path.join(__dirname, "../frontend")));
 
-// Redirigimos la raíz "/" a la página principal del restaurante (status 302).
+// Redirigimos la raíz "/" a la página principal del restaurante.
 app.get("/", (req, res) => {
   res.redirect("/principal.html");
 });
+
+
 
 // --- FUNCIONES AUXILIARES ---
 
@@ -44,7 +46,7 @@ function parseId(rawId) {
   return /^\d+$/.test(String(rawId)) && Number.isInteger(num) && num > 0 ? num : null;
 }
 
-// Traduce errores de PostgreSQL a status codes HTTP honestos (Slide 40: el status code debe decir la verdad).
+// Traduce errores de PostgreSQL a status codes HTTP honestos.
 function responderErrorDb(res, err) {
   if (err.code === "23505") {
     // 23505 = violación de UNIQUE (ej. DNI repetido, código de reserva duplicado).
@@ -62,8 +64,7 @@ function responderErrorDb(res, err) {
   return res.status(500).json({ error: "Error interno al consultar la base de datos" });
 }
 
-// Adapta las filas de la tabla "menu" para que el frontend (menu.js) reciba "imagen_url_comida"
-// apuntando al servidor y "precio" como número.
+// Adapta las filas de la tabla "menu" para que el frontend (menu.js) reciba "imagen_url_comida" apuntando al servidor y "precio" como número.
 function formatearPlato(row, req) {
   const host = req.get("host");
   const imagen =
@@ -79,7 +80,7 @@ function formatearPlato(row, req) {
 
 /**
  * Registra automáticamente las rutas REST (GET, POST, PUT, PATCH, DELETE) para una tabla.
- * En REST (Slides 34-39), la URL nombra el recurso (sustantivo en plural) y el método HTTP indica la acción:
+ * En REST , la URL nombra el recurso (sustantivo en plural) y el método HTTP indica la acción:
  * - GET    /recurso      -> listar todos
  * - GET    /recurso/:id  -> obtener uno
  * - POST   /recurso      -> crear (devuelve 201 Created)
@@ -214,7 +215,7 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 6. DELETE /api/recurso/:id -> Eliminar un registro (nunca usamos GET para borrar, Slide 39)
+    // 6. DELETE /api/recurso/:id -> Eliminar un registro
     app.delete(`${basePath}/:id`, async (req, res) => {
       const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ error: "El ID debe ser un entero positivo" });
@@ -388,12 +389,12 @@ registrarCrud(["/api/empleados-turnos"], {
   camposRequeridos: ["empleado_id", "turno_id", "asistencia_empleado", "horas_extras", "feriados"],
 });
 
-// Si piden una ruta /api que no existe, respondemos 404 Not Found (Slide 40).
+// Si piden una ruta /api que no existe, respondemos 404 Not Found.
 app.use("/api", (req, res) => {
   res.status(404).json({ error: `Ruta no encontrada: ${req.method} ${req.originalUrl}` });
 });
 
-// Abrimos el puerto y dejamos el servidor esperando requests (Slide 50).
+// Abrimos el puerto y dejamos el servidor esperando requests.
 app.listen(port, () => {
   console.log(`Servidor corriendo en http://localhost:${port}`);
 });

@@ -1,31 +1,82 @@
 
+# Ejecutar desde la raíz: docker compose up --build
+# Ver logs: docker compose logs -f
+# Detener servicios: docker compose down (conserva los datos de postgres_data).
 services:
-
+  # Nginx sirve las páginas estáticas en http://localhost:8080.
   frontend:
     build:
+      # Usa frontend/Dockerfile y frontend/ como contexto de construcción.
       context: ./frontend
     container_name: parrilla_frontend
     ports:
+      # Publica el puerto 80 del contenedor como 8080 en la máquina local.
       - "8080:80"
     restart: unless-stopped
+    depends_on:
+      backend:
+        # Espera a que la API responda su comprobación de salud antes de iniciar.
+        condition: service_healthy
     networks:
       - parrilla_network
 
+  # API Express: dentro de la red se conecta a PostgreSQL usando el nombre "database".
+  backend:
+    build:
+      # Usa backend/Dockerfile y backend/ como contexto de construcción.
+      context: ./backend
+    container_name: parrilla_backend
+    restart: unless-stopped
+    environment:
+      # Configuración de la API y credenciales compartidas con PostgreSQL.
+      PORT: 3000
+      PGHOST: database
+      PGPORT: 5432
+      # Los valores antes de :- son predeterminados; se pueden reemplazar con variables de entorno.
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-parrilla}
+    ports:
+      # Publica la API en localhost:3000 para que el navegador pueda consumirla.
+      - "3000:3000"
+    depends_on:
+      database:
+        # Espera a que PostgreSQL acepte conexiones.
+        condition: service_healthy
+    healthcheck:
+      # Llama al endpoint de salud de la API; un código distinto de 2xx marca el servicio como no saludable.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - parrilla_network
+
+  # Base de datos PostgreSQL.
   database:
     image: postgres:17
     container_name: parrilla_database
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # PostgreSQL crea esta base y usuario al inicializar el volumen por primera vez.
+      POSTGRES_DB: ${POSTGRES_DB:-parrilla}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      # Cambiar la contraseña predeterminada mediante POSTGRES_PASSWORD fuera de desarrollo.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${POSTGRES_PORT}:5432"
+      # Publica PostgreSQL en el puerto local indicado, 5432 por defecto.
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
+      # Mantiene los datos aunque los contenedores se detengan o se vuelvan a crear.
       - postgres_data:/var/lib/postgresql/data
-      - ./database:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # Comprueba que PostgreSQL esté listo usando las credenciales configuradas en el contenedor.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -33,8 +84,10 @@ services:
       - parrilla_network
 
 volumes:
+  # Volumen persistente administrado por Docker para los datos de PostgreSQL.
   postgres_data:
 
 networks:
+  # Red privada compartida: los servicios se encuentran por el nombre del servicio.
   parrilla_network:
     driver: bridge
