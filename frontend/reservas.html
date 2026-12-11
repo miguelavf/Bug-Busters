@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,11 +8,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/jpeg" href="favicon.jpg">
 </head>
 <body>
     <div class="navbar">
-        <a href="reservas.html" class="logo-container">
+        <a href="principal.html" class="logo-container">
             <img src="logo-nombre-parrilla.jpg" alt="El Cuervo Parrilla" class="navbar-title">
         </a>
         <div class="nav-links">
@@ -22,6 +22,61 @@
             <a href="reservas.html" class="active">Reservas</a>
         </div>
     </div>
+
+    <main class="main reservas-page">
+        <h1 class="reservas-titulo">Reservas</h1>
+
+        <section class="reservas-busqueda">
+            <h2>Buscar disponibilidad</h2>
+            <div class="busqueda-campos">
+                <label for="buscar-fecha">Fecha</label>
+                <input type="date" id="buscar-fecha" name="buscar_fecha">
+
+                <label for="buscar-hora">Hora</label>
+                <input type="time" id="buscar-hora" name="buscar_hora">
+
+                <button type="button" id="btn-buscar-disponibilidad">Buscar</button>
+                <button type="button" id="btn-limpiar-busqueda">Ver todas</button>
+            </div>
+            <p id="estado-disponibilidad" class="estado-disponibilidad"></p>
+        </section>
+
+        <button type="button" id="btn-toggle-reserva" class="reserva-btn-toggle">
+            Hacer una reserva
+        </button>
+
+        <form id="form-reserva" class="reserva-form" hidden>
+            <label for="mesa-select">Mesa</label>
+            <select id="mesa-select" name="mesa_id" required></select>
+
+            <label for="fecha-reserva">Fecha</label>
+            <input type="date" id="fecha-reserva" name="fecha_reserva" required>
+
+            <label for="hora-reserva">Hora</label>
+            <input type="time" id="hora-reserva" name="hora_reserva" required>
+
+            <label for="nombre-cliente">Nombre y apellido</label>
+            <input type="text" id="nombre-cliente" name="nombre_cliente" required>
+
+            <label for="cantidad-personas">Cantidad de personas</label>
+            <input type="number" id="cantidad-personas" name="cantidad_personas" min="1" required>
+
+            <label for="telefono-contacto">Teléfono de contacto</label>
+            <input type="text" id="telefono-contacto" name="telefono_contacto" maxlength="100" required>
+
+            <label for="codigo-reserva">Código de reserva</label>
+            <input type="text" id="codigo-reserva" name="codigo_reserva" maxlength="100" required>
+
+            <label for="observaciones-reserva">Observaciones / comentarios</label>
+            <textarea id="observaciones-reserva" name="observaciones_comentarios" rows="3"></textarea>
+
+            <button type="submit">Confirmar reserva</button>
+            <button type="button" id="btn-cancelar-reserva">Cancelar</button>
+        </form>
+
+        <div id="reservas-lista" class="reservas-lista"></div>
+    </main>
+
     <div class="footer">
         <div class="footer-columns">
             <div class="footer-col">
@@ -64,7 +119,6 @@
             </div>
         </div>
     </div>
-    <script>
-    </script>
+    <script src="reservas.js" defer></script>
 </body>
 </html>

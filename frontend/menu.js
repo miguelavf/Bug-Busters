@@ -1,5 +1,6 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", function () {
     const API_URL = "http://localhost:3000/api/comidas";
+    const IMAGEN_RESPALDO = "backup.jpg";
     const contenedor = document.getElementById("menu-secciones");
 
     const SECCIONES = [
@@ -10,14 +11,20 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
 
     function normalizarCategoria(cat) {
-        const valor = (cat).trim().toLowerCase();
-        if (valor.startsWith("entrada")) return "entradas";
-        if (valor.startsWith("plato principal") || valor.startsWith("platos principales")) {
-            return "principales";
+        const valor = cat.trim().toLowerCase();
+        let categoriaNormalizada = "principales";
+
+        if (valor.startsWith("entrada")) {
+            categoriaNormalizada = "entradas";
+        } else if (valor.startsWith("plato principal") || valor.startsWith("platos principales")) {
+            categoriaNormalizada = "principales";
+        } else if (valor.startsWith("postre")) {
+            categoriaNormalizada = "postres";
+        } else if (valor.startsWith("bebida")) {
+            categoriaNormalizada = "bebidas";
         }
-        if (valor.startsWith("postre")) return "postres";
-        if (valor.startsWith("bebida")) return "bebidas";
-        return "principales";
+
+        return categoriaNormalizada;
     }
 
     function crearTarjeta(plato) {
@@ -25,11 +32,13 @@ document.addEventListener("DOMContentLoaded", () => {
         card.className = "menu-card";
 
         const img = document.createElement("img");
-        img.src = plato.imagen_url_comida || "parrilla1.jpg";
+        img.src = plato.imagen_url_comida || IMAGEN_RESPALDO;
         img.alt = plato.nombre;
         img.loading = "lazy";
-        img.addEventListener("error", () => {
-            img.src = "parrilla1.jpg";
+        img.addEventListener("error", function () {
+            if (img.src.indexOf(IMAGEN_RESPALDO) === -1) {
+                img.src = IMAGEN_RESPALDO;
+            }
         });
 
         const nombre = document.createElement("h3");
@@ -65,44 +74,57 @@ document.addEventListener("DOMContentLoaded", () => {
             bebidas: []
         };
 
-        platos.forEach((plato) => {
-            if (plato.disponible === false) return;
-            const clave = normalizarCategoria(plato.categoria);
-            grupos[clave].push(plato);
-        });
+        let i = 0;
+        while (i < platos.length) {
+            const plato = platos[i];
+            if (plato.disponible !== false) {
+                const clave = normalizarCategoria(plato.categoria);
+                grupos[clave].push(plato);
+            }
+            i = i + 1;
+        }
 
-        SECCIONES.forEach((sec) => {
+        let j = 0;
+        while (j < SECCIONES.length) {
+            const sec = SECCIONES[j];
             const items = grupos[sec.clave];
-            if (!items || items.length === 0) return;
 
-            const bloque = document.createElement("section");
-            bloque.className = "menu-categoria-bloque";
+            if (items && items.length > 0) {
+                const bloque = document.createElement("section");
+                bloque.className = "menu-categoria-bloque";
 
-            const h2 = document.createElement("h2");
-            h2.className = "menu-categoria-titulo";
-            h2.textContent = sec.titulo;
+                const h2 = document.createElement("h2");
+                h2.className = "menu-categoria-titulo";
+                h2.textContent = sec.titulo;
 
-            const grid = document.createElement("div");
-            grid.className = "menu-grid";
+                const grid = document.createElement("div");
+                grid.className = "menu-grid";
 
-            items.forEach((plato) => {
-                grid.appendChild(crearTarjeta(plato));
-            });
+                let k = 0;
+                while (k < items.length) {
+                    grid.appendChild(crearTarjeta(items[k]));
+                    k = k + 1;
+                }
 
-            bloque.append(h2, grid);
-            contenedor.appendChild(bloque);
-            });
+                bloque.append(h2, grid);
+                contenedor.appendChild(bloque);
+            }
+
+            j = j + 1;
+        }
     }
 
     async function cargarMenu() {
-       contenedor.innerHTML = "";
+        contenedor.innerHTML = "";
         const p = document.createElement("p");
         p.textContent = "Cargando menú...";
         contenedor.appendChild(p);
 
         try {
             const res = await fetch(API_URL);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
             const platos = await res.json();
             renderizarPorSecciones(platos);
         } catch (err) {
