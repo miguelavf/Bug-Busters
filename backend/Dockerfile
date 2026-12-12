@@ -12,10 +12,7 @@ RUN npm ci --omit=dev
 # Copia el código de la API y el esquema usado para inicializar una base nueva.
 COPY backend/db.js backend/index.js ./
 COPY Base-de-datos/init.sql ./
-# El backend sirve también las páginas existentes para que puedan abrirse por el puerto 3000.
-COPY frontend /frontend
-# Se conserva la ruta /images que express.static usa dentro del contenedor.
-COPY images /images
+# El backend sirve también las páginas existentes para que puedan abrirse por el puerto 3000.d
 
 # Marca el entorno como producción y documenta el puerto interno de la API.
 ENV NODE_ENV=production
