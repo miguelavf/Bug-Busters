@@ -1,0 +1,3 @@
+# Como indica la clase de Backend: node_modules pesa mucho y se regenera con npm install
+node_modules/
+.env
