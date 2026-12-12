@@ -258,3 +258,146 @@ body {
 .menu-card-meta {
     font-weight: 600;
 }
+
+.resenias-page {
+    background-color: whitesmoke;
+    max-width: 960px;
+    margin: 32px auto 70px;
+    padding: 28px;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-family: "Fira Sans", sans-serif;
+}
+
+.resenias-titulo {
+    color: var(--color-secondary);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0 0 24px 0;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-secondary);
+}
+
+.resenia-btn-toggle {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+    font-size: 16px;
+    font-weight: 600;
+    padding: 11px 22px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 28px;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.resenia-btn-toggle:hover {
+    background-color: var(--color-terciario);
+    transform: translateY(-1px);
+}
+
+.resenia-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: whitesmoke;
+    border-radius: 10px;
+    padding: 20px;
+    font-size: 15px;
+}
+
+.resenia-form[hidden] {
+    display: none;
+}
+
+.resenia-form input,
+.resenia-form select,
+.resenia-form textarea,
+.resenia-form button {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 8px;
+}
+
+.resenia-form button[type="submit"] {
+    align-self: flex-start;
+    background-color: crimson;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.resenia-form button[type="submit"]:hover {
+    opacity: 0.9;
+}
+
+#btn-cancelar-form {
+    align-self: flex-start;
+    background-color: white;
+    color: navy;
+    border: 1px solid navy;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.resenias-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.resenias-lista > div,
+.resenias-lista > article {
+    background-color: var(--color-primary);
+    border: 1px solid #e2e4ec;
+    border-left: 5px solid var(--color-secondary);
+    border-radius: 8px;
+    padding: 20px 24px;
+    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
+}
+
+.resenias-lista h2,
+.resenias-lista h3 {
+    color: var(--color-secondary);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+}
+
+.resenias-lista p {
+    color: #2b2b2b;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 6px 0;
+}
+
+.resenias-lista button,
+.resenia-btn-eliminar,
+.btn-eliminar-resenia {
+    background-color: var(--color-terciario);
+    color: var(--color-primary);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.resenias-lista button:hover,
+.resenia-btn-eliminar:hover,
+.btn-eliminar-resenia:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
