@@ -23,8 +23,10 @@ services:
   # API Express: dentro de la red se conecta a PostgreSQL usando el nombre "database".
   backend:
     build:
-      # Usa backend/Dockerfile y backend/ como contexto de construcción.
-      context: ./backend
+      # El contexto raíz permite copiar init.sql, frontend e imágenes desde el Dockerfile del backend.
+      context: .
+      # Dockerfile ubicado fuera de backend/ para conservar acceso a todas las carpetas necesarias.
+      dockerfile: backend/Dockerfile
     container_name: parrilla_backend
     restart: unless-stopped
     environment:

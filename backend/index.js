@@ -2,6 +2,8 @@ const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
+// Se extrae del pool la función que crea las tablas y datos cuando la base está vacía.
+const inicializarEsquema = pool.inicializarEsquema;
 
 // express() crea la aplicación servidor.
 const app = express();
@@ -235,7 +237,14 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
 // --- ENDPOINT DE SALUD (verifica si responde PostgreSQL) ---
 app.get("/api/health", async (req, res) => {
   try {
+    // Confirma que PostgreSQL acepta consultas.
     await pool.query("SELECT 1");
+    // Comprueba por separado si el esquema necesario ya fue creado.
+    const esquema = await pool.query("SELECT to_regclass('public.menu') AS tabla");
+    if (!esquema.rows[0].tabla) {
+      // 503 indica que el servicio funciona, pero todavía no tiene la estructura requerida.
+      return res.status(503).json({ status: "error", database: "schema_missing" });
+    }
     return res.status(200).json({ status: "ok", database: "connected" });
   } catch (err) {
     return res.status(500).json({ status: "error", database: "disconnected" });
@@ -394,7 +403,18 @@ app.use("/api", (req, res) => {
   res.status(404).json({ error: `Ruta no encontrada: ${req.method} ${req.originalUrl}` });
 });
 
-// Abrimos el puerto y dejamos el servidor esperando requests.
-app.listen(port, () => {
-  console.log(`Servidor corriendo en http://localhost:${port}`);
+// Inicializamos el esquema antes de aceptar requests y enlazamos el puerto en todas las interfaces del contenedor.
+async function iniciarServidor() {
+  // Si init.sql falla o no puede alcanzarse PostgreSQL, no se abre el servidor.
+  await inicializarEsquema();
+  // "0.0.0.0" permite que Docker publique la API fuera del contenedor.
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Servidor corriendo en http://localhost:${port}`);
+  });
+}
+
+// El error se registra y el proceso termina si no fue posible preparar o iniciar el backend.
+iniciarServidor().catch((err) => {
+  console.error("No se pudo iniciar el backend:", err);
+  process.exit(1);
 });
