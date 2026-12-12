@@ -1,4 +1,3 @@
-const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
@@ -30,15 +29,8 @@ app.use((err, req, res, next) => {
 });
 
 // Servimos las carpetas /images y /frontend para que las fotos del menú y las páginas funcionen directo por HTTP.
-app.use("/images", express.static(path.join(__dirname, "../images")));
-app.use(express.static(path.join(__dirname, "../frontend")));
 
 // Redirigimos la raíz "/" a la página principal del restaurante.
-app.get("/", (req, res) => {
-  res.redirect("/principal.html");
-});
-
-
 
 // --- FUNCIONES AUXILIARES ---
 
