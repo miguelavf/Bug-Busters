@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,6 +22,7 @@
             <a href="reservas.html">Reservas</a>
         </div>
     </div>
+
     <div class="main">
         <section class="split-section">
             <div class="split-img">
@@ -53,12 +54,75 @@
 
         <section class="split-section reverse">
             <div class="split-img">
-                <img src="parrilla3.jpg" class="cuadrada" alt="Detalle de parrilla">
+                <img src="parrilla4.jpg" class="cuadrada" alt="Detalle de parrilla">
             </div>
             <div class="split-text">
                 <p>Una verdadera parrilla con ADN cuervo se reconoce por sus achuras, nuestra casa ofrece una amplia variedad de embutidos artesanales de primera línea. Desde la emblemática salchicha parrillera hasta chorizos caseros y morcillas suaves. Nuestra selección incluye también chinchulines de novillo crocantes, mollejas doradas por fuera y cremosas por dentro, y riñones asados al punto perfecto con un toque sutil de provenzal y limón.</p>
             </div>
         </section>
+
+        <section id="acceso-personal" class="acceso-personal-section">
+            <div class="acceso-personal-card">
+                <h3>Acceso Personal</h3>
+                <p>Ingresá la palabra clave del local para habilitar la consulta de empleados y turnos.</p>
+                <div class="acceso-input-grupo">
+                    <input type="password" id="clave-acceso" placeholder="Palabra clave..." autocomplete="off">
+                    <button type="button" id="btn-validar-clave">Verificar</button>
+                </div>
+                <p id="mensaje-clave" class="mensaje-clave"></p>
+                <button type="button" id="btn-ir-panel" class="btn-panel-oculto">Ver empleados y turnos</button>
+            </div>
+        </section>
+
+        <section id="seccion-tablas-personal" class="panel-info-page" style="display: none;">
+            <div class="panel-header">
+                <h1>Empleados y Turnos</h1>
+                <button type="button" id="btn-ocultar-panel" class="btn-cerrar-panel">Ocultar</button>
+            </div>
+
+            <div class="tabla-bloque">
+                <h2>Tabla de Empleados</h2>
+                <div class="tabla-contenedor">
+                    <table class="tabla-datos">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>DNI</th>
+                                <th>Teléfono</th>
+                                <th>Rol</th>
+                                <th>Sueldo Mensual</th>
+                                <th>Año Ingreso</th>
+                                <th>Faltas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-empleados"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tabla-bloque">
+                <h2>Tabla de Turnos</h2>
+                <div class="tabla-contenedor">
+                    <table class="tabla-datos">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Día</th>
+                                <th>Horario Inicio</th>
+                                <th>Horario Final</th>
+                                <th>Estado</th>
+                                <th>Cant. Empleados</th>
+                                <th>Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-turnos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
     <div class="footer">
         <div class="footer-columns">
             <div class="footer-col">
@@ -101,7 +165,7 @@
             </div>
         </div>
     </div>
-    <script>
-    </script>
+
+    <script src="acceso-personal.js" defer></script>
 </body>
 </html>

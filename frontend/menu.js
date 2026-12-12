@@ -49,17 +49,28 @@ document.addEventListener("DOMContentLoaded", function () {
         desc.className = "menu-card-desc";
         desc.textContent = plato.descripcion || "";
 
-        const meta = document.createElement("p");
+        const meta = document.createElement("div");
         meta.className = "menu-card-meta";
+
         const precioFormateado = Number(plato.precio).toLocaleString("es-AR", {
             style: "currency",
             currency: "ARS",
             maximumFractionDigits: 0
         });
-        const porciones = plato.plato_para ? ` · Para ${plato.plato_para}` : "";
-        const espera = plato.tiempo_espera ? ` · ${plato.tiempo_espera} min` : "";
-        meta.textContent = `${precioFormateado}${porciones}${espera}`;
 
+        const precioEl = document.createElement("span");
+        precioEl.className = "menu-meta-precio";
+        precioEl.textContent = precioFormateado;
+
+        const porcionesEl = document.createElement("span");
+        porcionesEl.className = "menu-meta-porciones";
+        porcionesEl.textContent = plato.plato_para ? `Para ${plato.plato_para}` : "";
+
+        const esperaEl = document.createElement("span");
+        esperaEl.className = "menu-meta-espera";
+        esperaEl.textContent = plato.tiempo_espera ? `${plato.tiempo_espera} min` : "";
+
+        meta.append(precioEl, porcionesEl, esperaEl);
         card.append(img, nombre, desc, meta);
         return card;
     }

@@ -84,6 +84,18 @@ document.addEventListener("DOMContentLoaded", function () {
         inputFecha.value = `${anio}-${mes}-${dia}`;
     }
 
+    function formatearFecha(valor) {
+        if (!valor) {
+            return "";
+        }
+        const soloFecha = String(valor).slice(0, 10);
+        const partes = soloFecha.split("-");
+        if (partes.length === 3 && partes[0].length === 4) {
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+        return soloFecha;
+    }
+
     function abrirFormulario() {
         formulario.hidden = false;
         btnToggleForm.textContent = "Ocultar formulario";
@@ -104,7 +116,8 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!res.ok) {
                 throw new Error(`HTTP ${res.status}`);
             }
-            const platos = await res.json();
+            const data = await res.json();
+            const platos = Array.isArray(data) ? data : (Array.isArray(data.menu) ? data.menu : []);
             let i = 0;
 
             while (i < platos.length) {
@@ -152,7 +165,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const cliente = document.createElement("h3");
         cliente.className = "resenia-cliente";
-        cliente.textContent = resenia.nombre_cliente;
+        cliente.textContent = resenia.nombre_cliente || "Cliente";
 
         const puntaje = document.createElement("span");
         puntaje.className = "resenia-calificacion";
@@ -164,7 +177,11 @@ document.addEventListener("DOMContentLoaded", function () {
         detalle.className = "resenia-meta";
         const nombrePlato = nombresPlatos[resenia.menu_id] || `Plato #${resenia.menu_id}`;
         const textoRecomienda = resenia.recomendada ? "Recomendada" : "No recomendada";
-        detalle.textContent = `${nombrePlato} · ${resenia.fecha} · ${textoRecomienda}`;
+        const fechaRaw = resenia.fecha || resenia.fecha_creacion || resenia.created_at || "";
+        const fechaLimpia = formatearFecha(fechaRaw);
+        detalle.textContent = fechaLimpia
+            ? `${nombrePlato} · ${fechaLimpia} · ${textoRecomienda}`
+            : `${nombrePlato} · ${textoRecomienda}`;
 
         const comentario = document.createElement("p");
         comentario.className = "resenia-comentario";
@@ -189,7 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function renderizarResenias(resenias) {
         listaContenedor.innerHTML = "";
 
-        if (!resenias || resenias.length === 0) {
+        if (!Array.isArray(resenias) || resenias.length === 0) {
             const vacio = document.createElement("p");
             vacio.textContent = "Todavía no hay reseñas cargadas.";
             listaContenedor.appendChild(vacio);
@@ -213,7 +230,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!res.ok) {
                 throw new Error(`HTTP ${res.status}`);
             }
-            const resenias = await res.json();
+            const data = await res.json();
+            const resenias = Array.isArray(data)
+                ? data
+                : (Array.isArray(data.resenias) ? data.resenias : (Array.isArray(data.data) ? data.data : []));
             renderizarResenias(resenias);
         } catch (err) {
             listaContenedor.innerHTML = "";
