@@ -1,5 +1,9 @@
 // Clave esperada y referencias a los elementos del formulario y panel de personal
 const PALABRA_CLAVE = "CICLON1908";
+const API_BASE_URL =
+    window.location.port === "8080" || window.location.port === ""
+        ? "/api"
+        : "http://localhost:3000/api";
 const inputClave = document.getElementById("clave-acceso");
 const btnValidar = document.getElementById("btn-validar-clave");
 const mensajeClave = document.getElementById("mensaje-clave");
@@ -52,8 +56,9 @@ function verificarPalabraClave() {
 async function cargarEmpleados() {
     const tbody = document.getElementById("tbody-empleados");
     try {
-        const res = await fetch("/api/empleados");
-        if (!res.ok) throw new Error();
+        tbody.innerHTML = '<tr><td colspan="8">Cargando empleados...</td></tr>';
+        const res = await fetch(`${API_BASE_URL}/empleados`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const empleados = await res.json();
 
         if (!empleados.length) {
@@ -61,19 +66,29 @@ async function cargarEmpleados() {
             return;
         }
 
-        tbody.innerHTML = empleados.map(emp => `
-            <tr>
-                <td>${emp.id}</td>
-                <td>${emp.nombre}</td>
-                <td>${emp.dni}</td>
-                <td>${emp.telefono}</td>
-                <td>${emp.rol}</td>
-                <td>$${Number(emp.sueldo_mensual).toLocaleString("es-AR", { minimumFractionDigits: 2 })}</td>
-                <td>${emp.anio_ingreso}</td>
-                <td>${emp.cantidad_faltas}</td>
-            </tr>
-        `).join("");
-    } catch {
+        tbody.replaceChildren();
+        empleados.forEach((emp) => {
+            const fila = document.createElement("tr");
+            const valores = [
+                emp.id,
+                emp.nombre,
+                emp.dni,
+                emp.telefono,
+                emp.rol,
+                `$${Number(emp.sueldo_mensual).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`,
+                emp.anio_ingreso,
+                emp.cantidad_faltas,
+            ];
+
+            valores.forEach((valor) => {
+                const celda = document.createElement("td");
+                celda.textContent = valor ?? "-";
+                fila.appendChild(celda);
+            });
+            tbody.appendChild(fila);
+        });
+    } catch (err) {
+        console.error("Error al cargar empleados:", err);
         tbody.innerHTML = '<tr><td colspan="8">No se pudieron cargar los empleados.</td></tr>';
     }
 }
@@ -82,8 +97,9 @@ async function cargarEmpleados() {
 async function cargarTurnos() {
     const tbody = document.getElementById("tbody-turnos");
     try {
-        const res = await fetch("/api/turnos");
-        if (!res.ok) throw new Error();
+        tbody.innerHTML = '<tr><td colspan="7">Cargando turnos...</td></tr>';
+        const res = await fetch(`${API_BASE_URL}/turnos`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const turnos = await res.json();
 
         if (!turnos.length) {
@@ -91,22 +107,36 @@ async function cargarTurnos() {
             return;
         }
 
-        tbody.innerHTML = turnos.map(turno => `
-            <tr>
-                <td>${turno.id}</td>
-                <td>${turno.dia}</td>
-                <td>${turno.horario_inicio}</td>
-                <td>${turno.horario_final}</td>
-                <td>
-                    <span class="${turno.activo ? "badge-activo" : "badge-inactivo"}">
-                        ${turno.activo ? "Activo" : "Expirado"}
-                    </span>
-                </td>
-                <td>${turno.cantidad_empleados}</td>
-                <td>${turno.observaciones ? turno.observaciones : "-"}</td>
-            </tr>
-        `).join("");
-    } catch {
+        tbody.replaceChildren();
+        turnos.forEach((turno) => {
+            const fila = document.createElement("tr");
+            const estado = document.createElement("span");
+            estado.className = turno.activo ? "badge-activo" : "badge-inactivo";
+            estado.textContent = turno.activo ? "Activo" : "Expirado";
+
+            const valores = [
+                turno.id,
+                turno.dia,
+                turno.horario_inicio,
+                turno.horario_final,
+                estado,
+                turno.cantidad_empleados,
+                turno.observaciones || "-",
+            ];
+
+            valores.forEach((valor) => {
+                const celda = document.createElement("td");
+                if (valor instanceof Node) {
+                    celda.appendChild(valor);
+                } else {
+                    celda.textContent = valor ?? "-";
+                }
+                fila.appendChild(celda);
+            });
+            tbody.appendChild(fila);
+        });
+    } catch (err) {
+        console.error("Error al cargar turnos:", err);
         tbody.innerHTML = '<tr><td colspan="7">No se pudieron cargar los turnos.</td></tr>';
     }
 }
