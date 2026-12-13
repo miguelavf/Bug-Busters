@@ -1,3 +1,4 @@
+// Clave esperada y referencias a los elementos del formulario y panel de personal
 const PALABRA_CLAVE = "CICLON1908";
 const inputClave = document.getElementById("clave-acceso");
 const btnValidar = document.getElementById("btn-validar-clave");
@@ -6,12 +7,12 @@ const btnIrPanel = document.getElementById("btn-ir-panel");
 const seccionTablas = document.getElementById("seccion-tablas-personal");
 const btnOcultarPanel = document.getElementById("btn-ocultar-panel");
 
+// Bandera en memoria: solo pasa a true al acertar la clave en la sesión actual
 let claveValidada = false;
 
+// Restablece el formulario y oculta tanto el botón de acceso al panel como las tablas
 function resetearEstadoAcceso() {
     claveValidada = false;
-    sessionStorage.removeItem("accesoPersonalAutorizado");
-    sessionStorage.removeItem("mostrarTablasPersonal");
     if (inputClave) {
         inputClave.value = "";
     }
@@ -27,6 +28,8 @@ function resetearEstadoAcceso() {
     }
 }
 
+// Compara el valor ingresado (sin espacios en los extremos) contra PALABRA_CLAVE;
+// si falla, revoca la validación y oculta el panel y el botón
 function verificarPalabraClave() {
     const valorIngresado = inputClave.value.trim();
 
@@ -44,6 +47,8 @@ function verificarPalabraClave() {
     }
 }
 
+// Consulta /api/empleados, formatea el sueldo mensual en formato argentino con dos decimales
+// y completa el tbody; si no hay registros o falla la petición, muestra un mensaje en toda la fila
 async function cargarEmpleados() {
     const tbody = document.getElementById("tbody-empleados");
     try {
@@ -73,6 +78,7 @@ async function cargarEmpleados() {
     }
 }
 
+// Consulta /api/turnos, traduce el booleano activo a etiqueta de estado y rellena el tbody
 async function cargarTurnos() {
     const tbody = document.getElementById("tbody-turnos");
     try {
@@ -107,12 +113,15 @@ async function cargarTurnos() {
 
 btnValidar.addEventListener("click", verificarPalabraClave);
 
+// Permite enviar la validación con Enter sin tener un <form> tradicional
 inputClave.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
         verificarPalabraClave();
     }
 });
 
+// Vuelve a chequear la bandera y el input antes de mostrar el panel, pedir ambas tablas
+// y hacer scroll suave hasta la sección
 btnIrPanel.addEventListener("click", () => {
     if (!claveValidada || inputClave.value.trim() !== PALABRA_CLAVE) {
         verificarPalabraClave();
@@ -129,5 +138,6 @@ btnOcultarPanel.addEventListener("click", () => {
     resetearEstadoAcceso();
 });
 
+// pageshow cubre también cuando el usuario vuelve atrás/adelante usando el caché del navegador
 window.addEventListener("DOMContentLoaded", resetearEstadoAcceso);
 window.addEventListener("pageshow", resetearEstadoAcceso);
