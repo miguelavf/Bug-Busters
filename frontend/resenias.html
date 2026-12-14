@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Metadatos, tipografía Fira Sans, hoja de estilos e ícono desde imagenes/ -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reseñas</title>
@@ -8,12 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/png" href="imagenes/favicon.png">
 </head>
 <body>
+    <!-- Barra superior con logo y navegación -->
     <div class="navbar">
         <a href="resenias.html" class="logo-container">
-            <img src="logo-nombre-parrilla.jpg" alt="El Cuervo Parrilla" class="navbar-title">
+            <img src="imagenes/logo-nombre-parrilla.jpg" alt="El Cuervo Parrilla" class="navbar-title">
         </a>
         <div class="nav-links">
             <a href="principal.html">Home</a>
@@ -22,6 +24,8 @@
             <a href="reservas.html">Reservas</a>
         </div>
     </div>
+
+    <!-- Sección de reseñas: botón para desplegar formulario, formulario de alta y listado -->
     <main class="main resenias-page">
         <h1 class="resenias-titulo">Reseñas</h1>
 
@@ -29,6 +33,7 @@
             Escribir reseña
         </button>
 
+        <!-- Inicia oculto (hidden); resenias.js carga las opciones de #menu-select y maneja el envío -->
         <form id="form-resenia" class="resenia-form" hidden>
             <label for="menu-select">Plato / Ítem</label>
             <select id="menu-select" name="menu_id" required></select>
@@ -54,8 +59,11 @@
             <button type="button" id="btn-cancelar-form">Cancelar</button>
         </form>
 
+        <!-- Contenedor donde resenias.js dibuja las tarjetas de reseñas -->
         <div id="resenias-lista" class="resenias-lista"></div>
     </main>
+
+    <!-- Pie de página institucional -->
     <div class="footer">
         <div class="footer-columns">
             <div class="footer-col">
