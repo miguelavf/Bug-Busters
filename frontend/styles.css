@@ -744,3 +744,250 @@ main.reservas-page {
     opacity: 0.9;
     transform: translateY(-1px);
 }
+
+/* Contenedor exterior de la validación de clave en principal.html, centrado como reservas/reseñas */
+.acceso-personal-section {
+    width: 100%;
+    max-width: 960px;
+    margin: 24px auto 32px;
+    padding: 0 20px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* Tarjeta blanca con borde lateral azul marino, igual al estilo de tarjetas de reservas y reseñas */
+.acceso-personal-card {
+    background-color: var(--color-primary);
+    border: 1px solid #e2e4ec;
+    border-left: 5px solid var(--color-secondary);
+    border-radius: 8px;
+    padding: 24px 28px;
+    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
+}
+
+/* Título de la tarjeta de acceso interno */
+.acceso-personal-card h3 {
+    color: var(--color-secondary);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+}
+
+/* Texto explicativo de la validación de palabra clave */
+.acceso-personal-card p {
+    color: #2b2b2b;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0 0 16px 0;
+}
+
+/* Fila flexible para el campo de clave y el botón "Verificar" */
+.acceso-input-grupo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Input de palabra clave con borde suave y radio acorde a los formularios del sitio */
+.acceso-input-grupo input {
+    flex: 1 1 240px;
+    font-family: inherit;
+    font-size: 15px;
+    padding: 9px 12px;
+    border: 1px solid #d0d4df;
+    border-radius: 6px;
+    background-color: var(--color-primary);
+    color: #2b2b2b;
+    box-sizing: border-box;
+}
+
+/* Botón "Verificar" con el azul institucional y hover rojo como en reservas/reseñas */
+.acceso-input-grupo button {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 9px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.acceso-input-grupo button:hover {
+    background-color: var(--color-terciario);
+    transform: translateY(-1px);
+}
+
+/* Mensaje de resultado al validar la clave */
+.mensaje-clave {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 12px 0 0 0;
+}
+
+/* Estado válido en verde oscuro legible sobre fondo claro */
+.mensaje-clave.ok {
+    color: #166534;
+}
+
+/* Estado inválido en rojo institucional */
+.mensaje-clave.error {
+    color: var(--color-terciario);
+}
+
+/* Botón que aparece al validar la clave para abrir el panel de empleados y turnos */
+.btn-panel-oculto {
+    margin-top: 14px;
+    background-color: var(--color-terciario);
+    color: var(--color-primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.btn-panel-oculto:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+/* Contenedor principal del panel de empleados y turnos, igual al marco whitesmoke de reservas/reseñas */
+.panel-info-page {
+    background-color: whitesmoke;
+    width: 100%;
+    max-width: 960px;
+    margin: 24px auto 70px;
+    padding: 28px;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* Cabecera del panel con título subrayado y botón "Ocultar" a la derecha */
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 24px 0;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-secondary);
+}
+
+/* Título principal del panel de empleados y turnos */
+.panel-header h1 {
+    color: var(--color-secondary);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0;
+}
+
+/* Botón secundario para ocultar y resetear el panel de personal */
+.btn-cerrar-panel {
+    background-color: var(--color-primary);
+    color: var(--color-secondary);
+    border: 1px solid var(--color-secondary);
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-cerrar-panel:hover {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+}
+
+/* Cada bloque de tabla (Empleados / Turnos) en tarjeta blanca con borde lateral azul */
+.tabla-bloque {
+    background-color: var(--color-primary);
+    border: 1px solid #e2e4ec;
+    border-left: 5px solid var(--color-secondary);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
+}
+
+.tabla-bloque:last-child {
+    margin-bottom: 0;
+}
+
+/* Subtítulo de cada tabla dentro del panel */
+.tabla-bloque h2 {
+    color: var(--color-secondary);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 14px 0;
+}
+
+/* Permite desplazamiento horizontal limpio en pantallas angostas sin romper el layout */
+.tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Tabla de empleados y turnos con encabezados azul marino y filas alternadas suaves */
+.tabla-datos {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: inherit;
+    font-size: 15px;
+    text-align: left;
+}
+
+.tabla-datos thead th {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+    font-weight: 600;
+    padding: 11px 14px;
+    white-space: nowrap;
+}
+
+.tabla-datos tbody td {
+    color: #2b2b2b;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e4ec;
+    vertical-align: middle;
+}
+
+.tabla-datos tbody tr:nth-child(even) {
+    background-color: #f8f9fc;
+}
+
+.tabla-datos tbody tr:hover {
+    background-color: #eef1f8;
+}
+
+/* Etiquetas de estado ("Activo" / "Expirado") usadas en la tabla de turnos */
+.badge-activo {
+    display: inline-block;
+    background-color: #dcfce7;
+    color: #166534;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.badge-inactivo {
+    display: inline-block;
+    background-color: #fee2e2;
+    color: var(--color-terciario);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}

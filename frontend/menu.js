@@ -13,10 +13,11 @@ document.addEventListener("DOMContentLoaded", function () {
         { clave: "bebidas", titulo: "Bebidas" }
     ];
 
-    // Normaliza la ruta de la imagen: si el backend solo manda el nombre de archivo
-    // (por ejemplo "bife.jpg"), le antepone "imagenes/"; si ya viene con protocolo,
-    // barra inicial o prefijo "imagenes/", la conserva tal cual. Si está vacía o no es texto,
-    // devuelve directamente la imagen de respaldo.
+    // Normaliza la ruta de la imagen: si el backend manda URLs locales de /images/
+    // (con o sin puerto :3000), extrae el nombre de archivo y apunta a "imagenes/";
+    // si solo manda el nombre, le antepone "imagenes/"; si ya viene con protocolo,
+    // barra inicial o prefijo "imagenes/", la conserva tal cual. Si está vacía o no es
+    // texto, devuelve backup.jpg.
     function resolverRutaImagen(url) {
         if (!url || typeof url !== "string") {
             return IMAGEN_RESPALDO;
@@ -24,6 +25,18 @@ document.addEventListener("DOMContentLoaded", function () {
         const limpia = url.trim();
         if (!limpia) {
             return IMAGEN_RESPALDO;
+        }
+        if (
+            limpia.startsWith("http://localhost:3000/images/") ||
+            limpia.startsWith("http://localhost/images/") ||
+            limpia.startsWith("https://localhost/images/")
+        ) {
+            const nombreArchivo = limpia.split("/").pop();
+            return nombreArchivo ? `${CARPETA_IMAGENES}/${nombreArchivo}` : IMAGEN_RESPALDO;
+        }
+        if (limpia.startsWith("/images/")) {
+            const nombreArchivo = limpia.split("/").pop();
+            return nombreArchivo ? `${CARPETA_IMAGENES}/${nombreArchivo}` : IMAGEN_RESPALDO;
         }
         if (
             limpia.startsWith("http://") ||
