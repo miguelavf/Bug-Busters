@@ -29,7 +29,7 @@
     <main class="main reservas-page">
         <h1 class="reservas-titulo">Reservas</h1>
 
-        <!-- Bloque de búsqueda para filtrar disponibilidad por fecha y hora -->
+        <!-- Bloque de búsqueda para filtrar disponibilidad por fecha y horario de apertura -->
         <section class="reservas-busqueda">
             <h2>Buscar disponibilidad</h2>
             <div class="busqueda-campos">
@@ -37,7 +37,8 @@
                 <input type="date" id="buscar-fecha" name="buscar_fecha">
 
                 <label for="buscar-hora">Hora</label>
-                <input type="time" id="buscar-hora" name="buscar_hora">
+                <!-- Selector poblado en reservas.js solo con horarios de apertura (11:00-16:00 y 18:30-01:00) -->
+                <select id="buscar-hora" name="buscar_hora"></select>
 
                 <button type="button" id="btn-buscar-disponibilidad">Buscar</button>
                 <button type="button" id="btn-limpiar-busqueda">Ver todas</button>
@@ -49,7 +50,7 @@
             Hacer una reserva
         </button>
 
-        <!-- Formulario oculto hasta pulsar "Hacer una reserva"; reservas.js llena #mesa-select -->
+        <!-- Formulario oculto hasta pulsar "Hacer una reserva"; reservas.js llena #mesa-select y #hora-reserva -->
         <form id="form-reserva" class="reserva-form" hidden>
             <label for="mesa-select">Mesa</label>
             <select id="mesa-select" name="mesa_id" required></select>
@@ -58,7 +59,8 @@
             <input type="date" id="fecha-reserva" name="fecha_reserva" required>
 
             <label for="hora-reserva">Hora</label>
-            <input type="time" id="hora-reserva" name="hora_reserva" required>
+            <!-- Selector poblado en reservas.js solo con horarios de apertura (11:00-16:00 y 18:30-01:00) -->
+            <select id="hora-reserva" name="hora_reserva" required></select>
 
             <label for="nombre-cliente">Nombre y apellido</label>
             <input type="text" id="nombre-cliente" name="nombre_cliente" required>
