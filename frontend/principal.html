@@ -85,6 +85,33 @@
                 <button type="button" id="btn-ocultar-panel" class="btn-cerrar-panel">Ocultar</button>
             </div>
 
+            <div class="panel-info">
+                <h2>Agregar Empleado</h2>
+                <form id="form-empleado">
+                    <label for="nombre-empleado">Nombre:</label>
+                    <input type="text" id="nombre-empleado" name="nombre" required>
+
+                    <label for="dni-empleado">DNI:</label>
+                    <input type="text" id="dni-empleado" name="dni" required>
+
+                    <label for="telefono-empleado">Teléfono:</label>
+                    <input type="text" id="telefono-empleado" name="telefono" required>
+
+                    <label for="rol-empleado">Rol:</label>
+                    <input type="text" id="rol-empleado" name="rol" required>
+
+                    <label for="sueldo-empleado">Sueldo Mensual:</label>
+                    <input type="number" id="sueldo-empleado" name="sueldo_mensual" min="1" required>
+
+                    <label for="anio-ingreso-empleado">Año de Ingreso:</label>
+                    <input type="number" id="anio-ingreso-empleado" name="anio_ingreso"  min="1" required>
+
+                    <label for="faltas-empleado">Faltas:</label>
+                    <input type="number" id="faltas-empleado" name="faltas" min="0" required>
+
+                    <button type="submit">Agregar Empleado</button>
+                </form>
+            </div>
             <div class="tabla-bloque">
                 <h2>Tabla de Empleados</h2>
                 <div class="tabla-contenedor">
@@ -99,12 +126,40 @@
                                 <th>Sueldo Mensual</th>
                                 <th>Año Ingreso</th>
                                 <th>Faltas</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="tbody-empleados"></tbody>
                     </table>
                 </div>
             </div>
+
+            <div class="panel-info">
+                <h2>Agregar Turno</h2>
+                <form id="form-turno">
+                    <label for="dia-turno">Día:</label>
+                    <input type="text" id="dia-turno" name="dia" required>
+
+                    <label for="horario-inicio-turno">Horario Inicio:</label>
+                    <input type="time" id="horario-inicio-turno" name="horario_inicio" required>
+
+                    <label for="horario-final-turno">Horario Final:</label>
+                    <input type="time" id="horario-final-turno" name="horario_final" required>
+
+                    <label for="estado-turno">Estado:</label>
+                    <select id="estado-turno" name="estado" required>
+                        <option value="true">Activo</option>
+                        <option value="false">Expirado</option>
+                    </select>
+
+                    <label for="cant-empleados-turno">Cantidad de Empleados:</label>
+                    <input type="number" id="cant-empleados-turno" name="cant_empleados" min="1" required>
+
+                    <label for="observaciones-turno">Observaciones:</label>
+                    <textarea id="observaciones-turno" name="observaciones"></textarea>
+
+                    <button type="submit">Agregar Turno</button>
+                </form>
 
             <div class="tabla-bloque">
                 <h2>Tabla de Turnos</h2>
@@ -119,6 +174,7 @@
                                 <th>Estado</th>
                                 <th>Cant. Empleados</th>
                                 <th>Observaciones</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="tbody-turnos"></tbody>
