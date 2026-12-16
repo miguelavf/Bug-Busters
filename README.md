@@ -216,6 +216,9 @@ La base de datos está compuesta por las siguientes entidades:
 | Empleados | Información del personal |
 | Turnos | Horarios de trabajo |
 | Reseñas | Opiniones y calificaciones de los platos |
+
+A su vez, además de las 7 entidades ya mencionadas, también se encuentra la Tabla Intermedia:
+
 | EmpleadosTurnos | Relación entre empleados y turnos |
 
 ### Inicialización automática
@@ -230,9 +233,9 @@ Esto permite disponer de una estructura inicial lista para utilizar sin necesida
 
 El proyecto fue desarrollado por el siguiente equipo:
 
-| Integrante | Responsabilidad |
+| Integrante | 
 |---|---|
-| Integrante 1 | GUZMAN MATIAS |
+| Integrante 1 | GUZMAN MATIAS |  
 | Integrante 2 | LUCCA IAN |
 | Integrante 3 | SALVADORES MARTINIANO |
 | Integrante 4 | VEGAS MIGUEL |
@@ -246,4 +249,23 @@ El proyecto fue desarrollado por el siguiente equipo:
   *Una experiencia digital para gestionar la pasión por la parrilla.*
 
 </p>
-S
+
+---
+
+## 🔌 Endpoints principales y variables de entorno
+
+- **Endpoints:** `GET /api/health`, `/api/menu` (y `/api/comidas`), `/api/recetas`, `/api/mesas`, `/api/reservas` (con filtro `?codigo=...` y validación de capacidad/servicio), `/api/empleados`, `/api/turnos`, `/api/empleados-turnos` y `/api/resenias` (con filtro `?menu_id=...` y calificación `1` a `10`).
+- **Variables de entorno (con valores por defecto en `docker-compose.yml`):** `POSTGRES_DB` (`parrilla`), `POSTGRES_USER` (`postgres`), `POSTGRES_PASSWORD` (`postgres`), `POSTGRES_PORT` (`5432`), `PORT` (`3000`), `PGHOST` (`database` en Compose), `PGPORT` (`5432`), más `DATABASE_URL` y `DATABASE_SCHEMA_FILE` opcionales.
+
+### Levantar backend y frontend por separado
+
+- **Solo el backend:** con PostgreSQL corriendo y las variables de entorno de conexión configuradas (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` o `DATABASE_URL`), entrar a `backend/`, instalar dependencias (`npm install`) y arrancar el servidor (`npm start` o `npm run dev`).
+- **Solo el frontend:** con el backend ya corriendo, servir la carpeta `frontend/` con un servidor web estático (por ejemplo, Nginx o un servidor HTTP estático local) apuntando al backend.
+
+
+---
+
+## 🔀 Flujo de trabajo y presentación
+
+- El desarrollo se realizó en un repositorio privado de GitHub con ramas por funcionalidad, commits descriptivos y **Pull Requests** revisadas y aprobadas por compañeros antes de integrarse.
+- Todo el código fue revisado y comprendido por los integrantes del grupo para su defensa y depuración en la presentación oral.
