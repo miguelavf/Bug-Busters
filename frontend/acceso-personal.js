@@ -85,6 +85,9 @@ async function cargarEmpleados() {
                 celda.textContent = valor ?? "-";
                 fila.appendChild(celda);
             });
+            const celdaEliminar = document.createElement("td");
+            celdaEliminar.innerHTML = '<button type="button" onclick="eliminarEmpleado(this)">Eliminar</button>';
+            fila.appendChild(celdaEliminar);
             tbody.appendChild(fila);
         });
     } catch (err) {
@@ -133,6 +136,10 @@ async function cargarTurnos() {
                 }
                 fila.appendChild(celda);
             });
+            const celdaAccion = document.createElement("td");
+            celdaAccion.innerHTML = '<button type="button" onclick="eliminarTurno(this)">Eliminar</button>';
+            fila.appendChild(celdaAccion);
+            console.log("Fila de turno creada:", fila);
             tbody.appendChild(fila);
         });
     } catch (err) {
@@ -171,3 +178,115 @@ btnOcultarPanel.addEventListener("click", () => {
 // pageshow cubre también cuando el usuario vuelve atrás/adelante usando el caché del navegador
 window.addEventListener("DOMContentLoaded", resetearEstadoAcceso);
 window.addEventListener("pageshow", resetearEstadoAcceso);
+
+
+const formEmpleado = document.getElementById("form-empleado");
+
+formEmpleado.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // Obtener los datos del formulario
+    const formData = new FormData(formEmpleado);
+
+    const empleado = {
+        nombre: formData.get("nombre"),
+        dni: formData.get("dni"),
+        telefono: formData.get("telefono"),
+        rol: formData.get("rol"),
+        sueldo_mensual: Number(formData.get("sueldo_mensual")),
+        anio_ingreso: Number(formData.get("anio_ingreso")),
+        cantidad_faltas: Number(formData.get("faltas"))
+    };
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/empleados`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(empleado)
+        });
+
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+
+
+        // Limpiar el formulario
+        formEmpleado.reset();
+
+        // Actualizar la tabla de empleados, si tenés esta función
+        cargarEmpleados();
+
+    } catch (err) {
+        console.error("Error al crear empleado:", err);
+        alert("No se pudo crear el empleado.");
+    }
+});
+
+
+const formTurno = document.getElementById("form-turno");
+
+formTurno.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // Obtener los datos del formulario
+    const formData = new FormData(formTurno);
+
+    const turno = {
+        dia: formData.get("dia"),
+        horario_inicio: formData.get("horario_inicio"),
+        horario_final: formData.get("horario_final"),
+        activo: formData.get("estado") === "true",
+        cantidad_empleados: Number(formData.get("cant_empleados")),
+        observaciones: formData.get("observaciones")
+    };
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/turnos`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(turno)
+        });
+
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+
+
+        // Limpiar el formulario
+        formTurno.reset();
+
+        // Actualizar la tabla de turnos
+        cargarTurnos();
+
+    } catch (err) {
+        console.error("Error al crear turno:", err);
+        alert("No se pudo crear el turno.");
+    }
+});
+
+
+async function eliminarEmpleado(button) {
+    const fila = button.closest("tr");
+    const idEmpleado = fila.cells[0].textContent;
+    await fetch(`${API_BASE_URL}/empleados/${idEmpleado}`, {
+        method: "DELETE"
+    });
+    fila.remove();
+}
+
+async function eliminarTurno(button) {
+    const fila = button.closest("tr");
+    const idTurno = fila.cells[0].textContent;
+    await fetch(`${API_BASE_URL}/turnos/${idTurno}`, {
+        method: "DELETE"
+    });
+    fila.remove();
+}
