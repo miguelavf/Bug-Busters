@@ -190,7 +190,6 @@ Bug-Busters/
 ├── backend/
 │   ├── index.js
 │   ├── db.js
-│   ├── init.sql
 │   └── Dockerfile
 │
 ├── Base-de-datos/

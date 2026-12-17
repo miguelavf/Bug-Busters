@@ -28,10 +28,6 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-// Servimos las carpetas /images y /frontend para que las fotos del menú y las páginas funcionen directo por HTTP.
-
-// Redirigimos la raíz "/" a la página principal del restaurante.
-
 // --- FUNCIONES AUXILIARES ---
 
 // Valida que el :id de la URL sea un número entero positivo antes de consultar PostgreSQL.
