@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Metadatos, tipografía Fira Sans, hoja de estilos e ícono desde imagenes/ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/jpeg" href="imagenes/favicon.jpg">
+</head>
+<body>
+    <!-- Barra superior con logo y navegación -->
+    <div class="navbar">
+        <a href="principal.html" class="logo-container">
+            <img src="imagenes/logo-nombre-parrilla.jpg" alt="El Cuervo Parrilla" class="navbar-title">
+        </a>
+        <div class="nav-links">
+            <a href="principal.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="resenias.html">Reseñas</a>
+            <a href="reservas.html" class="active">Reservas</a>
+        </div>
+    </div>
+
+    <!-- Contenedor principal: filtro por fecha/hora, formulario de alta y lista de reservas -->
+    <main class="main reservas-page">
+        <h1 class="reservas-titulo">Reservas</h1>
+
+        <!-- Bloque de búsqueda para filtrar disponibilidad por fecha y horario de apertura -->
+        <section class="reservas-busqueda">
+            <h2>Buscar disponibilidad</h2>
+            <div class="busqueda-campos">
+                <label for="buscar-fecha">Fecha</label>
+                <input type="date" id="buscar-fecha" name="buscar_fecha">
+
+                <label for="buscar-hora">Hora</label>
+                <!-- Selector poblado en reservas.js solo con horarios de apertura (11:00-16:00 y 18:30-01:00) -->
+                <select id="buscar-hora" name="buscar_hora"></select>
+
+                <button type="button" id="btn-buscar-disponibilidad">Buscar</button>
+                <button type="button" id="btn-limpiar-busqueda">Ver todas</button>
+            </div>
+            <p id="estado-disponibilidad" class="estado-disponibilidad"></p>
+        </section>
+
+        <button type="button" id="btn-toggle-reserva" class="reserva-btn-toggle">
+            Hacer una reserva
+        </button>
+
+        <!-- Formulario oculto hasta pulsar "Hacer una reserva"; reservas.js llena #mesa-select y #hora-reserva -->
+        <form id="form-reserva" class="reserva-form" hidden>
+            <label for="mesa-select">Mesa</label>
+            <select id="mesa-select" name="mesa_id" required></select>
+
+            <label for="fecha-reserva">Fecha</label>
+            <input type="date" id="fecha-reserva" name="fecha_reserva" required>
+
+            <label for="hora-reserva">Hora</label>
+            <!-- Selector poblado en reservas.js solo con horarios de apertura (11:00-16:00 y 18:30-01:00) -->
+            <select id="hora-reserva" name="hora_reserva" required></select>
+
+            <label for="nombre-cliente">Nombre y apellido</label>
+            <input type="text" id="nombre-cliente" name="nombre_cliente" required>
+
+            <label for="cantidad-personas">Cantidad de personas</label>
+            <input type="number" id="cantidad-personas" name="cantidad_personas" min="1" required>
+
+            <label for="telefono-contacto">Teléfono de contacto</label>
+            <input type="text" id="telefono-contacto" name="telefono_contacto" maxlength="100" required>
+
+            <label for="codigo-reserva">Código de reserva</label>
+            <input type="text" id="codigo-reserva" name="codigo_reserva" maxlength="100" required>
+
+            <label for="observaciones-reserva">Observaciones / comentarios</label>
+            <textarea id="observaciones-reserva" name="observaciones_comentarios" rows="3"></textarea>
+
+            <button type="submit">Confirmar reserva</button>
+            <button type="button" id="btn-cancelar-reserva">Cancelar</button>
+        </form>
+
+        <!-- Contenedor donde reservas.js renderiza las reservas -->
+        <div id="reservas-lista" class="reservas-lista"></div>
+    </main>
+
+    <!-- Pie de página institucional -->
+    <div class="footer">
+        <div class="footer-columns">
+            <div class="footer-col">
+                <div class="col-icono">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                </div>
+                <h2>Ubicación:</h2>
+                <ul class="info-lista">
+                    <li>
+                    <span class="icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                    </span>
+                    Av. Perito Moreno 2145
+                    </li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <div class="col-icono">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                </div>
+                <h2>Contacto:</h2>
+                <ul class="info-lista">
+                    <li>
+                    <span class="icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                    </span>
+                    11 1234-5678
+                    </li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <div class="col-icono">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+                </div>
+                <h2>Horarios:</h2>
+                <ul class="info-lista horarios">
+                    <li>Abierto todos los días:</li>
+                    <li>11:00 a 16:00 hs - 18:30hs a 1:00hs</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <script src="reservas.js" defer></script>
+</body>
+</html>
