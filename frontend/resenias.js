@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnToggleForm = document.getElementById("btn-toggle-form");
     const btnCancelarForm = document.getElementById("btn-cancelar-form");
     const formulario = document.getElementById("form-resenia");
+    const btnSubmitResenia = formulario.querySelector('button[type="submit"]');
     const selectMenu = document.getElementById("menu-select");
     const inputNombre = document.getElementById("nombre-cliente");
     const inputCalificacion = document.getElementById("calificacion");
@@ -17,9 +18,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Diccionario { [idPlato]: nombrePlato } para mostrar el nombre del plato en cada tarjeta
     const nombresPlatos = {};
+    let idReseniaEnEdicion = null;
 
-    // Lee y parsea el array de IDs guardados en localStorage; si el JSON está corrupto
-    // o no es un array, devuelve un arreglo vacío sin lanzar error
     function obtenerIdsPropios() {
         let ids = [];
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -38,13 +38,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return ids;
     }
 
-    // Serializa y guarda en localStorage la lista actualizada de IDs propios
     function guardarIdsPropios(ids) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
     }
 
-    // Compara numéricamente el ID recibido contra los IDs guardados en este navegador
-    // para saber si corresponde mostrar el botón de eliminar en esa reseña
     function esReseniaPropia(id) {
         const ids = obtenerIdsPropios();
         let encontrada = false;
@@ -60,7 +57,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return encontrada;
     }
 
-    // Agrega un nuevo ID a localStorage evitando duplicados
     function registrarIdPropio(id) {
         const ids = obtenerIdsPropios();
         if (!esReseniaPropia(id)) {
@@ -69,7 +65,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Construye un nuevo array sin el ID eliminado y lo persiste en localStorage
     function quitarIdPropio(id) {
         const idsActuales = obtenerIdsPropios();
         const nuevosIds = [];
@@ -85,8 +80,6 @@ document.addEventListener("DOMContentLoaded", function () {
         guardarIdsPropios(nuevosIds);
     }
 
-    // Completa el input type="date" con la fecha local de hoy usando ceros a la izquierda
-    // para cumplir con el formato YYYY-MM-DD que espera el campo
     function establecerFechaHoy() {
         const hoy = new Date();
         const anio = hoy.getFullYear();
@@ -95,8 +88,10 @@ document.addEventListener("DOMContentLoaded", function () {
         inputFecha.value = `${anio}-${mes}-${dia}`;
     }
 
-    // Extrae los primeros 10 caracteres (sirve tanto para "YYYY-MM-DD" como para timestamps ISO)
-    // y los reordena a "DD/MM/AAAA" si el año está primero
+    function normalizarFechaInput(valor) {
+        return String(valor || "").slice(0, 10);
+    }
+
     function formatearFecha(valor) {
         if (!valor) {
             return "";
@@ -114,18 +109,43 @@ document.addEventListener("DOMContentLoaded", function () {
         btnToggleForm.textContent = "Ocultar formulario";
     }
 
-    // Oculta el formulario, resetea valores, deja marcada "Recomendada" por defecto
-    // y restablece la fecha de hoy
     function cerrarFormulario() {
+        idReseniaEnEdicion = null;
         formulario.hidden = true;
         formulario.reset();
         checkRecomendada.checked = true;
         establecerFechaHoy();
+        if (btnSubmitResenia) {
+            btnSubmitResenia.textContent = "Guardar reseña";
+        }
         btnToggleForm.textContent = "Escribir reseña";
     }
 
-    // Consulta el menú para poblar el <select> de platos y guardar los nombres en nombresPlatos;
-    // acepta tanto un array directo como un objeto con propiedad .menu
+    function iniciarEdicionResenia(resenia) {
+        if (!esReseniaPropia(resenia.id)) {
+            return;
+        }
+
+        idReseniaEnEdicion = Number(resenia.id);
+        selectMenu.value = String(resenia.menu_id);
+        inputNombre.value = resenia.nombre_cliente || "";
+        inputCalificacion.value = resenia.calificacion || 10;
+        const fechaRaw = resenia.fecha || resenia.fecha_creacion || resenia.created_at || "";
+        if (fechaRaw) {
+            inputFecha.value = normalizarFechaInput(fechaRaw);
+        } else {
+            establecerFechaHoy();
+        }
+        inputComentario.value = resenia.comentario || "";
+        checkRecomendada.checked = Boolean(resenia.recomendada);
+
+        if (btnSubmitResenia) {
+            btnSubmitResenia.textContent = "Guardar cambios";
+        }
+        abrirFormulario();
+        formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     async function cargarOpcionesMenu() {
         selectMenu.innerHTML = "";
         try {
@@ -156,8 +176,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Verifica que la reseña sea propia antes de mandar DELETE al servidor; si se borra bien,
-    // quita el ID de localStorage y vuelve a pedir la lista actualizada
     async function eliminarReseniaPropia(id) {
         if (esReseniaPropia(id)) {
             try {
@@ -168,6 +186,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     throw new Error(`HTTP ${res.status}`);
                 }
                 quitarIdPropio(id);
+                if (idReseniaEnEdicion !== null && Number(idReseniaEnEdicion) === Number(id)) {
+                    cerrarFormulario();
+                }
                 await cargarResenias();
             } catch (err) {
                 alert("No se pudo eliminar la reseña de la base de datos.");
@@ -175,27 +196,22 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Arma la tarjeta visual de una reseña con encabezado, metadatos (plato, fecha y recomendación),
-    // comentario y, solo si el ID está registrado como propio, el botón para eliminarla
     function crearTarjetaResenia(resenia) {
         const card = document.createElement("article");
-        card.className = "resenia-card";
+        card.className = "tarjeta-borde";
 
         const header = document.createElement("div");
-        header.className = "resenia-header";
+        header.className = "fila-acciones";
 
         const cliente = document.createElement("h3");
-        cliente.className = "resenia-cliente";
         cliente.textContent = resenia.nombre_cliente || "Cliente";
 
         const puntaje = document.createElement("span");
-        puntaje.className = "resenia-calificacion";
         puntaje.textContent = `${resenia.calificacion}/10`;
 
         header.append(cliente, puntaje);
 
         const detalle = document.createElement("p");
-        detalle.className = "resenia-meta";
         const nombrePlato = nombresPlatos[resenia.menu_id] || `Plato #${resenia.menu_id}`;
         const textoRecomienda = resenia.recomendada ? "Recomendada" : "No recomendada";
         const fechaRaw = resenia.fecha || resenia.fecha_creacion || resenia.created_at || "";
@@ -205,26 +221,38 @@ document.addEventListener("DOMContentLoaded", function () {
             : `${nombrePlato} · ${textoRecomienda}`;
 
         const comentario = document.createElement("p");
-        comentario.className = "resenia-comentario";
         comentario.textContent = resenia.comentario || "";
 
         card.append(header, detalle, comentario);
 
         if (esReseniaPropia(resenia.id)) {
+            // Agrupa Editar (azul) y Eliminar (rojo) en una fila reutilizable
+            const acciones = document.createElement("div");
+            acciones.className = "fila-acciones";
+
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn-azul";
+            btnEditar.textContent = "Editar mi reseña";
+            btnEditar.addEventListener("click", function () {
+                iniciarEdicionResenia(resenia);
+            });
+
             const btnEliminar = document.createElement("button");
             btnEliminar.type = "button";
-            btnEliminar.className = "resenia-btn-eliminar";
+            btnEliminar.className = "btn-rojo";
             btnEliminar.textContent = "Eliminar mi reseña";
             btnEliminar.addEventListener("click", function () {
                 eliminarReseniaPropia(resenia.id);
             });
-            card.appendChild(btnEliminar);
+
+            acciones.append(btnEditar, btnEliminar);
+            card.appendChild(acciones);
         }
 
         return card;
     }
 
-    // Dibuja el listado de reseñas o un mensaje indicando que aún no hay cargadas
     function renderizarResenias(resenias) {
         listaContenedor.innerHTML = "";
 
@@ -241,8 +269,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Solicita las reseñas al backend y normaliza el formato por si vienen sueltas
-    // o dentro de las claves resenias / data
     async function cargarResenias() {
         listaContenedor.innerHTML = "";
         const cargando = document.createElement("p");
@@ -279,8 +305,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cerrarFormulario();
     });
 
-    // Arma el payload tipado, envía la reseña por POST en JSON, registra el ID devuelto
-    // como propio si existe y refresca el listado
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
 
@@ -293,9 +317,13 @@ document.addEventListener("DOMContentLoaded", function () {
             recomendada: checkRecomendada.checked
         };
 
+        const esEdicion = idReseniaEnEdicion !== null;
+        const url = esEdicion ? `${API_RESENIAS}/${idReseniaEnEdicion}` : API_RESENIAS;
+        const metodo = esEdicion ? "PUT" : "POST";
+
         try {
-            const res = await fetch(API_RESENIAS, {
-                method: "POST",
+            const res = await fetch(url, {
+                method: metodo,
                 headers: {
                     "Content-Type": "application/json"
                 },
@@ -306,19 +334,24 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(`HTTP ${res.status}`);
             }
 
-            const creada = await res.json();
-            if (creada && creada.id) {
-                registrarIdPropio(creada.id);
+            if (!esEdicion) {
+                const creada = await res.json();
+                if (creada && creada.id) {
+                    registrarIdPropio(creada.id);
+                }
             }
 
             cerrarFormulario();
             await cargarResenias();
         } catch (err) {
-            alert("No se pudo guardar la reseña en la base de datos.");
+            alert(
+                esEdicion
+                    ? "No se pudo actualizar la reseña en la base de datos."
+                    : "No se pudo guardar la reseña en la base de datos."
+            );
         }
     });
 
-    // Primero cargamos los platos para tener nombresPlatos poblado antes de pintar las reseñas
     establecerFechaHoy();
     cargarOpcionesMenu().then(function () {
         cargarResenias();

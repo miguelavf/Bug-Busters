@@ -25,16 +25,16 @@
         </div>
     </div>
 
-    <!-- Sección de reseñas: botón para desplegar formulario, formulario de alta y listado -->
-    <main class="main resenias-page">
-        <h1 class="resenias-titulo">Reseñas</h1>
+    <!-- Sección de reseñas: botón para desplegar formulario, formulario de alta/edición y listado -->
+    <main class="main panel-marco">
+        <h1 class="titulo-seccion">Reseñas</h1>
 
-        <button type="button" id="btn-toggle-form" class="resenia-btn-toggle">
+        <button type="button" id="btn-toggle-form" class="btn-azul btn-bloque">
             Escribir reseña
         </button>
 
         <!-- Inicia oculto (hidden); resenias.js carga las opciones de #menu-select y maneja el envío -->
-        <form id="form-resenia" class="resenia-form" hidden>
+        <form id="form-resenia" class="form-col" hidden>
             <label for="menu-select">Plato / Ítem</label>
             <select id="menu-select" name="menu_id" required></select>
 
@@ -55,12 +55,12 @@
                 Recomendada
             </label>
 
-            <button type="submit">Guardar reseña</button>
-            <button type="button" id="btn-cancelar-form">Cancelar</button>
+            <button type="submit" class="btn-rojo">Guardar reseña</button>
+            <button type="button" id="btn-cancelar-form" class="btn-outline">Cancelar</button>
         </form>
 
         <!-- Contenedor donde resenias.js dibuja las tarjetas de reseñas -->
-        <div id="resenias-lista" class="resenias-lista"></div>
+        <div id="resenias-lista" class="stack-lg"></div>
     </main>
 
     <!-- Pie de página institucional -->

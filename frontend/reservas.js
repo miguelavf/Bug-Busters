@@ -18,10 +18,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnLimpiar = document.getElementById("btn-limpiar-busqueda");
     const estadoDisponibilidad = document.getElementById("estado-disponibilidad");
 
-    // Referencias al botón, formulario y campos para crear una nueva reserva
+    // Referencias al botón, formulario y campos para crear/editar una reserva
     const btnToggleReserva = document.getElementById("btn-toggle-reserva");
     const btnCancelarReserva = document.getElementById("btn-cancelar-reserva");
     const formulario = document.getElementById("form-reserva");
+    const btnSubmitReserva = formulario.querySelector('button[type="submit"]');
     const selectMesa = document.getElementById("mesa-select");
     const inputFecha = document.getElementById("fecha-reserva");
     const inputHora = document.getElementById("hora-reserva");
@@ -35,10 +36,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Caché en memoria de reservas cargadas, mesas habilitadas y diccionario { [idMesa]: objetoMesa }
     let reservasActuales = [];
     let mesasDisponibles = [];
+    let idReservaEnEdicion = null;
     const infoMesas = {};
 
-    // Recupera el array de IDs de reservas propias desde localStorage; si no existe,
-    // el JSON está dañado o no es un arreglo, retorna [] sin romper la ejecución
     function obtenerIdsPropios() {
         let ids = [];
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -57,13 +57,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return ids;
     }
 
-    // Serializa y guarda en localStorage la lista completa de IDs propios
     function guardarIdsPropios(ids) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
     }
 
-    // Recorre los IDs guardados comparando numéricamente para saber si esta reserva
-    // fue creada desde este navegador y habilitarle el botón de cancelar/eliminar
     function esReservaPropia(id) {
         const ids = obtenerIdsPropios();
         let encontrada = false;
@@ -79,7 +76,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return encontrada;
     }
 
-    // Registra un nuevo ID de reserva propia en localStorage evitando duplicados
     function registrarIdPropio(id) {
         const ids = obtenerIdsPropios();
         if (!esReservaPropia(id)) {
@@ -88,7 +84,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Arma un nuevo arreglo excluyendo el ID eliminado y actualiza localStorage
     function quitarIdPropio(id) {
         const idsActuales = obtenerIdsPropios();
         const nuevosIds = [];
@@ -104,17 +99,14 @@ document.addEventListener("DOMContentLoaded", function () {
         guardarIdsPropios(nuevosIds);
     }
 
-    // Normaliza fechas ("YYYY-MM-DD" o timestamps ISO) a los primeros 10 caracteres "YYYY-MM-DD"
     function normalizarFecha(valor) {
         return String(valor || "").slice(0, 10);
     }
 
-    // Normaliza horas ("HH:MM" o "HH:MM:SS") a los primeros 5 caracteres "HH:MM"
     function normalizarHora(valor) {
         return String(valor || "").slice(0, 5);
     }
 
-    // Verifica que la hora normalizada figure exactamente dentro de HORARIOS_APERTURA
     function esHorarioAperturaValido(hora) {
         const horaNormalizada = normalizarHora(hora);
         let valida = false;
@@ -130,8 +122,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return valida;
     }
 
-    // Llena un <select> exclusivamente con las horas de apertura del local; si incluirVacio
-    // es true (buscador), agrega primero una opción vacía para filtrar solo por fecha
     function poblarSelectHorarios(selectEl, incluirVacio) {
         if (!selectEl) return;
         selectEl.innerHTML = "";
@@ -154,9 +144,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Revisa si ya existe una reserva cargada para la misma mesa, fecha y hora exacta
-    // para evitar dobles reservas en el mismo turno
-    function hayConflictoReserva(mesaId, fecha, hora) {
+    // Revisa si ya existe una reserva en la misma mesa, fecha y hora.
+    // Si se está editando, ignora la propia reserva mediante idExcluir.
+    function hayConflictoReserva(mesaId, fecha, hora, idExcluir) {
         const fechaBuscada = normalizarFecha(fecha);
         const horaBuscada = normalizarHora(hora);
         let conflicto = false;
@@ -164,11 +154,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         while (i < reservasActuales.length) {
             const r = reservasActuales[i];
+            const esLaMisma = idExcluir !== null && idExcluir !== undefined && Number(r.id) === Number(idExcluir);
             const mismaMesa = Number(r.mesa_id) === Number(mesaId);
             const mismaFecha = normalizarFecha(r.fecha_reserva) === fechaBuscada;
             const mismaHora = normalizarHora(r.hora_reserva) === horaBuscada;
 
-            if (mismaMesa && mismaFecha && mismaHora) {
+            if (!esLaMisma && mismaMesa && mismaFecha && mismaHora) {
                 conflicto = true;
             }
             i = i + 1;
@@ -182,16 +173,39 @@ document.addEventListener("DOMContentLoaded", function () {
         btnToggleReserva.textContent = "Ocultar formulario";
     }
 
-    // Oculta el formulario, limpia los campos y repuebla #hora-reserva con los horarios válidos
     function cerrarFormulario() {
+        idReservaEnEdicion = null;
         formulario.hidden = true;
         formulario.reset();
         poblarSelectHorarios(inputHora, false);
+        if (btnSubmitReserva) {
+            btnSubmitReserva.textContent = "Confirmar reserva";
+        }
         btnToggleReserva.textContent = "Hacer una reserva";
     }
 
-    // Consulta /api/mesas, guarda todas las mesas en infoMesas por ID y rellena #mesa-select
-    // únicamente con las que estén en servicio (en_servicio !== false)
+    function iniciarEdicionReserva(reserva) {
+        if (!esReservaPropia(reserva.id)) {
+            return;
+        }
+
+        idReservaEnEdicion = Number(reserva.id);
+        selectMesa.value = String(reserva.mesa_id);
+        inputFecha.value = normalizarFecha(reserva.fecha_reserva);
+        inputHora.value = normalizarHora(reserva.hora_reserva);
+        inputNombre.value = reserva.nombre_cliente || "";
+        inputPersonas.value = reserva.cantidad_personas || 1;
+        inputTelefono.value = reserva.telefono_contacto || "";
+        inputCodigo.value = reserva.codigo_reserva || "";
+        inputObservaciones.value = reserva.observaciones_comentarios || "";
+
+        if (btnSubmitReserva) {
+            btnSubmitReserva.textContent = "Guardar cambios";
+        }
+        abrirFormulario();
+        formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     async function cargarMesas() {
         selectMesa.innerHTML = "";
         mesasDisponibles = [];
@@ -225,8 +239,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Calcula qué mesas en servicio no tienen conflicto en la fecha y hora elegidas
-    // y actualiza el texto informativo debajo del buscador
     function actualizarEstadoDisponibilidad() {
         const fecha = buscarFecha.value;
         const hora = buscarHora.value;
@@ -246,7 +258,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         while (i < mesasDisponibles.length) {
             const mesa = mesasDisponibles[i];
-            if (!hayConflictoReserva(mesa.id, fecha, hora)) {
+            if (!hayConflictoReserva(mesa.id, fecha, hora, null)) {
                 libres.push(`Mesa ${mesa.numero}`);
             }
             i = i + 1;
@@ -259,8 +271,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Verifica que el ID pertenezca a este navegador antes de enviar DELETE a /api/reservas/:id,
-    // limpia localStorage y recarga tanto las reservas como el estado de disponibilidad
     async function eliminarReservaPropia(id) {
         if (esReservaPropia(id)) {
             try {
@@ -271,6 +281,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     throw new Error(`HTTP ${res.status}`);
                 }
                 quitarIdPropio(id);
+                if (idReservaEnEdicion !== null && Number(idReservaEnEdicion) === Number(id)) {
+                    cerrarFormulario();
+                }
                 await cargarReservas();
                 actualizarEstadoDisponibilidad();
             } catch (err) {
@@ -279,48 +292,55 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Construye la tarjeta visual de cada reserva con datos de mesa, fecha, hora,
-    // contacto, observaciones y botón de cancelar solo si la reserva es propia
     function crearTarjetaReserva(reserva) {
         const card = document.createElement("article");
-        card.className = "reserva-card";
+        card.className = "tarjeta-borde";
 
         const mesa = infoMesas[reserva.mesa_id];
         const textoMesa = mesa ? `Mesa ${mesa.numero} (${mesa.sector})` : `Mesa ID ${reserva.mesa_id}`;
 
         const titulo = document.createElement("h3");
-        titulo.className = "reserva-cliente";
         titulo.textContent = `${reserva.nombre_cliente} · ${textoMesa}`;
 
         const meta = document.createElement("p");
-        meta.className = "reserva-meta";
         meta.textContent = `Fecha: ${normalizarFecha(reserva.fecha_reserva)} · Hora: ${normalizarHora(reserva.hora_reserva)} · Personas: ${reserva.cantidad_personas} · Código: ${reserva.codigo_reserva}`;
 
         const contacto = document.createElement("p");
-        contacto.className = "reserva-contacto";
         contacto.textContent = `Tel: ${reserva.telefono_contacto}`;
 
         const obs = document.createElement("p");
-        obs.className = "reserva-obs";
         obs.textContent = reserva.observaciones_comentarios || "";
 
         card.append(titulo, meta, contacto, obs);
 
         if (esReservaPropia(reserva.id)) {
+            // Agrupa Editar (azul) y Cancelar (rojo) en una fila reutilizable
+            const acciones = document.createElement("div");
+            acciones.className = "fila-acciones";
+
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn-azul";
+            btnEditar.textContent = "Editar mi reserva";
+            btnEditar.addEventListener("click", function () {
+                iniciarEdicionReserva(reserva);
+            });
+
             const btnEliminar = document.createElement("button");
             btnEliminar.type = "button";
-            btnEliminar.className = "reserva-btn-eliminar";
+            btnEliminar.className = "btn-rojo";
             btnEliminar.textContent = "Cancelar mi reserva";
             btnEliminar.addEventListener("click", function () {
                 eliminarReservaPropia(reserva.id);
             });
-            card.appendChild(btnEliminar);
+
+            acciones.append(btnEditar, btnEliminar);
+            card.appendChild(acciones);
         }
 
         return card;
     }
 
-    // Dibuja el listado de reservas recibido o un mensaje cuando está vacío
     function renderizarReservas(lista) {
         listaContenedor.innerHTML = "";
 
@@ -337,8 +357,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Aplica los filtros de fecha y hora de apertura sobre reservasActuales; si ambos
-    // están vacíos, deja pasar todas las reservas
     function filtrarReservas() {
         const fechaFiltro = buscarFecha.value;
         const horaFiltro = buscarHora.value;
@@ -366,7 +384,6 @@ document.addEventListener("DOMContentLoaded", function () {
         actualizarEstadoDisponibilidad();
     }
 
-    // Solicita todas las reservas a /api/reservas y refresca el listado con los filtros activos
     async function cargarReservas() {
         listaContenedor.innerHTML = "";
         const cargando = document.createElement("p");
@@ -388,7 +405,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Sincroniza fecha y horario de apertura (si es válido) hacia el formulario de alta y filtra
     btnBuscar.addEventListener("click", function () {
         if (buscarFecha.value) {
             inputFecha.value = buscarFecha.value;
@@ -399,7 +415,6 @@ document.addEventListener("DOMContentLoaded", function () {
         filtrarReservas();
     });
 
-    // Limpia los filtros de búsqueda y vuelve a mostrar todas las reservas cargadas
     btnLimpiar.addEventListener("click", function () {
         buscarFecha.value = "";
         buscarHora.value = "";
@@ -407,7 +422,6 @@ document.addEventListener("DOMContentLoaded", function () {
         renderizarReservas(reservasActuales);
     });
 
-    // Abre el formulario precargando fecha/hora desde el buscador si el formulario aún no tenía valor
     btnToggleReserva.addEventListener("click", function () {
         if (formulario.hidden) {
             if (buscarFecha.value && !inputFecha.value) {
@@ -426,8 +440,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cerrarFormulario();
     });
 
-    // Valida horario de apertura y ausencia de conflicto antes de enviar el POST a /api/reservas;
-    // si se crea bien, guarda el ID como propio y recarga el listado
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
 
@@ -440,7 +452,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        if (hayConflictoReserva(mesaId, fechaReserva, horaReserva)) {
+        if (hayConflictoReserva(mesaId, fechaReserva, horaReserva, idReservaEnEdicion)) {
             alert("Ya existe una reserva para esa mesa en ese día y horario. Elegí otra mesa, fecha u hora.");
             return;
         }
@@ -456,9 +468,13 @@ document.addEventListener("DOMContentLoaded", function () {
             observaciones_comentarios: inputObservaciones.value.trim() || null
         };
 
+        const esEdicion = idReservaEnEdicion !== null;
+        const url = esEdicion ? `${API_RESERVAS}/${idReservaEnEdicion}` : API_RESERVAS;
+        const metodo = esEdicion ? "PUT" : "POST";
+
         try {
-            const res = await fetch(API_RESERVAS, {
-                method: "POST",
+            const res = await fetch(url, {
+                method: metodo,
                 headers: {
                     "Content-Type": "application/json"
                 },
@@ -469,23 +485,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(`HTTP ${res.status}`);
             }
 
-            const creada = await res.json();
-            if (creada && creada.id) {
-                registrarIdPropio(creada.id);
+            if (!esEdicion) {
+                const creada = await res.json();
+                if (creada && creada.id) {
+                    registrarIdPropio(creada.id);
+                }
             }
 
             cerrarFormulario();
             await cargarReservas();
         } catch (err) {
-            alert("No se pudo guardar la reserva en la base de datos.");
+            alert(
+                esEdicion
+                    ? "No se pudo actualizar la reserva en la base de datos."
+                    : "No se pudo guardar la reserva en la base de datos."
+            );
         }
     });
 
-    // Inicializa ambos selectores de horario solo con franjas de apertura al cargar la página
     poblarSelectHorarios(buscarHora, true);
     poblarSelectHorarios(inputHora, false);
 
-    // Carga primero las mesas para tener infoMesas listo al renderizar las tarjetas de reservas
     cargarMesas().then(function () {
         cargarReservas();
     });

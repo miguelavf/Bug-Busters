@@ -5,14 +5,14 @@
     --color-terciario: #ba0000;
 }
 
-/* Tipografía base heredada por la página y color de fondo general */
+/* Tipografía base y fondo general */
 body {
     font-family: "Fira Sans", sans-serif;
     background-color: var(--color-primary);
     margin: 0;
 }
 
-/* Barra de navegación pegada arriba (sticky) con z-index alto para quedar por encima del contenido */
+/* Barra superior fija (sticky) con navegación principal */
 .navbar {
     display: flex;
     justify-content: space-between;
@@ -25,7 +25,6 @@ body {
     z-index: 1000;
 }
 
-/* Contenedor flex del logo y enlace de marca */
 .logo-container {
     display: flex;
     align-items: center;
@@ -37,7 +36,11 @@ body {
     padding: 5px 0;
 }
 
-/* Fila de enlaces de navegación */
+.navbar-title {
+    width: 20%;
+    height: 20%;
+}
+
 .nav-links {
     display: flex;
 }
@@ -51,13 +54,13 @@ body {
     transition: color 0.2s;
 }
 
-/* Resalta con subrayado y color terciario el enlace activo o bajo el cursor */
-.navbar .nav-links a:hover, .navbar .nav-links a.active {
+.navbar .nav-links a:hover,
+.navbar .nav-links a.active {
     text-decoration: underline;
     color: var(--color-terciario);
 }
 
-/* Pie de página institucional con altura fija */
+/* Pie de página institucional en 3 columnas */
 .footer {
     display: flex;
     justify-content: center;
@@ -66,21 +69,6 @@ body {
     height: 300px;
 }
 
-.col-icono {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-/* Tamaño y color de los íconos grandes superiores de cada columna del footer */
-.col-icono svg {
-    width: 75px;
-    height: 75px;
-    fill: var(--color-terciario);
-}
-
-/* Grilla de 3 columnas iguales para ubicación, contacto y horarios */
 .footer-columns {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -90,26 +78,33 @@ body {
 }
 
 .footer-col {
-    align-items: center;
     text-align: center;
 }
 
-/* Agrega borde derecho punteado a todas las columnas salvo la última */
 .footer-col:not(:last-child) {
     border-right: 1px dashed var(--color-primary);
     padding-right: 20px;
 }
 
-/* Agrega padding izquierdo a todas las columnas salvo la primera para separarlas del divisor */
 .footer-col:not(:first-child) {
     padding-left: 20px;
 }
 
-/* Íconos pequeños en línea dentro de los ítems de información */
+.col-icono {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.col-icono svg {
+    width: 75px;
+    height: 75px;
+    fill: var(--color-terciario);
+}
+
 .icon {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
     width: 20px;
     height: 20px;
 }
@@ -125,7 +120,6 @@ body {
     padding: 0;
     margin: 0 auto;
     display: inline-block;
-    text-align: center;
 }
 
 .info-lista li {
@@ -135,22 +129,141 @@ body {
     margin-bottom: 6px;
 }
 
-.info-lista.horarios {
-    align-items: center;
-}
-
+.info-lista.horarios,
 .info-lista.horarios li {
     justify-content: center;
 }
 
-/* Contenedor vertical principal del contenido */
+/* Clases utilitarias compartidas para paneles, tarjetas, formularios y botones */
 .main {
     display: flex;
     flex-direction: column;
     width: 100%;
 }
 
-/* Layout asimétrico de la portada: 12 fracciones para imagen y 8 para texto */
+.panel-marco {
+    background-color: whitesmoke;
+    width: 100%;
+    max-width: 960px;
+    margin: 32px auto 70px;
+    padding: 28px;
+    border-radius: 10px;
+    box-sizing: border-box;
+    display: block;
+}
+
+.titulo-seccion {
+    color: var(--color-secondary);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0 0 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-secondary);
+}
+
+.tarjeta-borde {
+    background-color: var(--color-primary);
+    border: 1px solid #e2e4ec;
+    border-left: 5px solid var(--color-secondary);
+    border-radius: 8px;
+    padding: 20px 24px;
+    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
+}
+
+.stack-lg {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.fila-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.btn-azul,
+.btn-rojo,
+.btn-outline {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.btn-azul {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+    border: none;
+}
+
+.btn-rojo {
+    background-color: var(--color-terciario);
+    color: var(--color-primary);
+    border: none;
+}
+
+.btn-outline {
+    background-color: var(--color-primary);
+    color: var(--color-secondary);
+    border: 1px solid var(--color-secondary);
+}
+
+.btn-azul:hover,
+.btn-rojo:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.btn-outline:hover {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+}
+
+.btn-bloque {
+    display: block;
+    width: 100%;
+    font-size: 16px;
+    padding: 12px 22px;
+    margin-bottom: 28px;
+}
+
+.form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: whitesmoke;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 24px;
+    font-size: 15px;
+}
+
+.form-col[hidden] {
+    display: none;
+}
+
+.form-col input,
+.form-col select,
+.form-col textarea,
+.form-col button {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 8px;
+}
+
+.form-col .btn-rojo,
+.form-col .btn-outline {
+    align-self: flex-start;
+    padding: 10px 18px;
+}
+
+/* Clases únicas de Portada (principal.html) */
 .split-section {
     display: grid;
     grid-template-columns: 12fr 8fr;
@@ -162,42 +275,23 @@ body {
     box-sizing: border-box;
 }
 
-/* En secciones .reverse se invierte visualmente el orden de imagen y texto */
-.split-section.reverse .split-img {
-    order: 2;
-}
+.split-section.reverse .split-img { order: 2; }
+.split-section.reverse .split-text { order: 1; }
 
-.split-section.reverse .split-text {
-    order: 1;
-}
-
-/* Recorta cada foto al alto asignado usando object-fit: cover sin deformar proporciones */
-.split-img .larga {
-    width: 100%;
-    height: 600px;
-    object-fit: cover;
-    border-radius: 6px;
-    display: block;
-}
-
-.split-img .cuadrada {
-    width: 100%;
-    height: 320px;
-    object-fit: cover;
-    border-radius: 6px;
-    display: block;
-}
-
+.split-img .larga,
+.split-img .cuadrada,
 .split-img .ancha {
     width: 100%;
-    height: 260px;
     object-fit: cover;
     border-radius: 6px;
     display: block;
 }
 
+.split-img .larga { height: 600px; }
+.split-img .cuadrada { height: 320px; }
+.split-img .ancha { height: 260px; }
+
 .split-text p {
-    font-family: inherit;
     color: #222222;
     font-size: 17px;
     line-height: 1.8;
@@ -212,32 +306,24 @@ body {
     margin-bottom: 20px;
 }
 
-.navbar-title {
-    width: 20%;
-    height: 20%;
-}
-
-/* Contenedor principal de la página de menú */
+/* Clases únicas de Menú (menu.html) */
 .menu-page {
-    font-family: inherit;
     max-width: 1140px;
     margin: 0 auto;
-    padding: 48px 20px 64px 20px;
+    padding: 48px 20px 64px;
 }
 
 .menu-titulo {
-    font-family: inherit;
     text-align: center;
     font-size: 36px;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--color-secondary);
-    margin: 0 0 48px 0;
+    margin: 0 0 48px;
     position: relative;
     padding-bottom: 16px;
 }
 
-/* Línea decorativa inferior centrada bajo el título de Menú */
 .menu-titulo::after {
     content: "";
     display: block;
@@ -245,16 +331,12 @@ body {
     height: 4px;
     background-color: var(--color-terciario);
     border-radius: 2px;
-    margin: 14px auto 0 auto;
+    margin: 14px auto 0;
 }
 
-.menu-categoria-bloque {
-    margin-bottom: 56px;
-}
+.menu-categoria-bloque { margin-bottom: 56px; }
 
-/* Encabezado de categoría con acento lateral rojo sobre fondo suave */
 .menu-categoria-titulo {
-    font-family: inherit;
     font-size: 22px;
     font-weight: 700;
     letter-spacing: 0.03em;
@@ -263,10 +345,9 @@ body {
     border-left: 5px solid var(--color-terciario);
     border-radius: 0 10px 10px 0;
     padding: 12px 18px;
-    margin: 0 0 26px 0;
+    margin: 0 0 26px;
 }
 
-/* Grilla de 3 columnas; grid-auto-rows: 1fr mantiene igual altura en cada fila */
 .menu-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -274,7 +355,6 @@ body {
     gap: 24px;
 }
 
-/* Tarjeta vertical de plato con altura fija y distribución en columna */
 .menu-card {
     height: 390px;
     box-sizing: border-box;
@@ -288,7 +368,6 @@ body {
     flex-direction: column;
 }
 
-/* Imagen superior de la tarjeta; flex-shrink: 0 evita que se aplaste */
 .menu-card img {
     width: 100%;
     height: 185px;
@@ -301,29 +380,23 @@ body {
 }
 
 .menu-card-nombre {
-    font-family: inherit;
     font-weight: 700;
     letter-spacing: 0.03em;
     font-size: 18px;
-    margin: 0 14px 8px 14px;
+    margin: 0 14px 8px;
     color: var(--color-secondary);
 }
 
-/* flex: 1 hace que la descripción ocupe el espacio libre y empuje .menu-card-meta abajo */
 .menu-card-desc {
-    font-family: inherit;
-    font-weight: 400;
     color: #2b2b2b;
-    margin: 0 14px 10px 14px;
+    margin: 0 14px 10px;
     font-size: 16px;
     line-height: 1.5;
     flex: 1;
     overflow: hidden;
 }
 
-/* Pie de la tarjeta de plato: precio, porciones y tiempo de espera */
 .menu-card-meta {
-    font-family: inherit;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -333,455 +406,19 @@ body {
     border-top: 1px solid #ececf2;
 }
 
-.menu-meta-precio {
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 16px;
-    color: var(--color-terciario);
-}
+.menu-meta-precio { font-weight: 700; font-size: 16px; color: var(--color-terciario); }
+.menu-meta-porciones { font-weight: 600; font-size: 14px; color: var(--color-secondary); text-align: center; }
+.menu-meta-espera { font-weight: 500; font-size: 14px; color: #2b2b2b; text-align: right; }
 
-.menu-meta-porciones {
-    font-family: inherit;
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--color-secondary);
-    text-align: center;
-}
-
-.menu-meta-espera {
-    font-family: inherit;
-    font-weight: 500;
-    font-size: 14px;
-    color: #2b2b2b;
-    text-align: right;
-}
-
-/* Contenedor principal de la vista de reseñas centrada en la página */
-.resenias-page {
-    background-color: whitesmoke;
-    max-width: 960px;
-    margin: 32px auto 70px;
-    padding: 28px;
-    border-radius: 10px;
-    box-sizing: border-box;
-    font-family: inherit;
-}
-
-/* Título principal de reseñas con línea inferior azul oscuro */
-.resenias-titulo {
-    color: var(--color-secondary);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--color-secondary);
-}
-
-/* Botón para mostrar u ocultar el formulario de nueva reseña */
-.resenia-btn-toggle {
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 600;
-    padding: 11px 22px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-bottom: 28px;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-/* Cambia a rojo y eleva levemente el botón al pasar el cursor */
-.resenia-btn-toggle:hover {
-    background-color: var(--color-terciario);
-    transform: translateY(-1px);
-}
-
-/* Formulario de reseñas apilado en columna con separación uniforme entre campos */
-.resenia-form {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: whitesmoke;
-    border-radius: 10px;
-    padding: 20px;
-    font-size: 15px;
-}
-
-/* Reafirma display: none cuando tiene el atributo hidden (porque .resenia-form usa display: flex) */
-.resenia-form[hidden] {
-    display: none;
-}
-
-/* Estilo base compartido para inputs, select, textarea y botones del formulario de reseñas */
-.resenia-form input,
-.resenia-form select,
-.resenia-form textarea,
-.resenia-form button {
-    font-family: inherit;
-    font-size: 15px;
-    padding: 8px;
-}
-
-/* Botón principal de envío del formulario de reseña alineado a la izquierda */
-.resenia-form button[type="submit"] {
-    align-self: flex-start;
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    border: none;
-    border-radius: 6px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.resenia-form button[type="submit"]:hover {
-    opacity: 0.9;
-}
-
-/* Botón secundario para cancelar y cerrar el formulario de reseña */
-#btn-cancelar-form {
-    align-self: flex-start;
-    background-color: var(--color-primary);
-    color: var(--color-secondary);
-    border: 1px solid var(--color-secondary);
-    border-radius: 6px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-/* Lista vertical de tarjetas de reseñas */
-.resenias-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-/* Cada reseña renderizada como div o article luce como tarjeta blanca con borde izquierdo azul */
-.resenias-lista > div,
-.resenias-lista > article {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 20px 24px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
-
-/* Encabezados internos dentro de cada tarjeta de reseña */
-.resenias-lista h2,
-.resenias-lista h3 {
-    color: var(--color-secondary);
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 6px 0;
-}
-
-/* Párrafos de metadatos y comentario dentro de cada reseña */
-.resenias-lista p {
-    color: #2b2b2b;
-    font-size: 16px;
-    line-height: 1.6;
-    margin: 6px 0;
-}
-
-/* Botones de acción (como eliminar reseña propia) dentro del listado de reseñas */
-.resenias-lista button,
-.resenia-btn-eliminar,
-.btn-eliminar-resenia {
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-top: 10px;
-    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-}
-
-.resenias-lista button:hover,
-.resenia-btn-eliminar:hover,
-.btn-eliminar-resenia:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-}
-
-/* Contenedor principal de la vista de reservas centrada en la página */
-main.reservas-page {
-    background-color: whitesmoke;
-    max-width: 960px;
-    margin: 32px auto 70px;
-    padding: 28px;
-    border-radius: 10px;
-    box-sizing: border-box;
-    font-family: inherit;
-    display: block;
-}
-
-/* Título principal de reservas con línea divisoria inferior */
-.reservas-titulo {
-    color: var(--color-secondary);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--color-secondary);
-}
-
-/* Tarjeta superior destinada al filtro de disponibilidad por fecha y hora */
-.reservas-busqueda {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 20px 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
-
-.reservas-busqueda h2 {
-    color: var(--color-secondary);
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 12px 0;
-}
-
-/* Fila flexible con ajuste de línea (flex-wrap) para inputs y botones de búsqueda */
-.busqueda-campos {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
-.busqueda-campos label {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--color-secondary);
-}
-
-/* Campos de fecha y hora dentro del buscador de disponibilidad */
-.busqueda-campos input {
-    font-family: inherit;
-    font-size: 15px;
-    padding: 8px;
-    border: 1px solid #d0d4df;
-    border-radius: 6px;
-    background-color: var(--color-primary);
-    color: #2b2b2b;
-}
-
-/* Botones de "Buscar" y "Ver todas" dentro de la barra de búsqueda */
-.reservas-page .busqueda-campos button {
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-}
-
-.reservas-page .busqueda-campos button:hover {
-    background-color: var(--color-terciario);
-    transform: translateY(-1px);
-}
-
-/* Texto de estado debajo de los controles de búsqueda de disponibilidad */
-.estado-disponibilidad {
-    color: #2b2b2b;
-    font-size: 16px;
-    line-height: 1.6;
-    margin: 10px 0 0 0;
-}
-
-/* Botón ancho completo para desplegar u ocultar el formulario de nueva reserva */
-.reservas-page .reserva-btn-toggle {
-    display: block;
-    width: 100%;
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 600;
-    padding: 12px 22px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-bottom: 28px;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-.reservas-page .reserva-btn-toggle:hover {
-    background-color: var(--color-terciario);
-    transform: translateY(-1px);
-}
-
-/* Formulario de alta de reserva dispuesto en columna */
-.reserva-form {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: whitesmoke;
-    border-radius: 10px;
-    padding: 20px;
-    margin-bottom: 24px;
-    font-size: 15px;
-}
-
-/* Mantiene oculto el formulario de reserva cuando tiene el atributo hidden */
-.reserva-form[hidden] {
-    display: none;
-}
-
-/* Controles de entrada y botones del formulario de reserva */
-.reserva-form input,
-.reserva-form select,
-.reserva-form textarea,
-.reserva-form button {
-    font-family: inherit;
-    font-size: 15px;
-    padding: 8px;
-}
-
-/* Botón de confirmar reserva con color rojo institucional */
-.reservas-page .reserva-form button[type="submit"] {
-    align-self: flex-start;
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    border: none;
-    border-radius: 6px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-}
-
-.reservas-page .reserva-form button[type="submit"]:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-}
-
-/* Botón para cancelar y cerrar el formulario de reserva */
-.reservas-page #btn-cancelar-reserva {
-    align-self: flex-start;
-    background-color: var(--color-primary);
-    color: var(--color-secondary);
-    border: 1px solid var(--color-secondary);
-    border-radius: 6px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-/* Contenedor vertical que agrupa todas las tarjetas de reservas */
-.reservas-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-/* Cada bloque directo de reserva se presenta como tarjeta blanca con borde lateral azul */
-.reservas-lista > div,
-.reservas-lista > article {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 20px 24px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
-
-/* Títulos de cada reserva (por ejemplo mesa o nombre del cliente) */
-.reservas-lista h2,
-.reservas-lista h3 {
-    color: var(--color-secondary);
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 6px 0;
-}
-
-/* Detalles de fecha, hora, personas, teléfono y observaciones en cada tarjeta */
-.reservas-lista p {
-    color: #2b2b2b;
-    font-size: 16px;
-    line-height: 1.6;
-    margin: 6px 0;
-}
-
-/* Botones de acción (como cancelar o eliminar reserva) dentro de cada tarjeta */
-.reservas-lista button,
-.reservas-page .reserva-btn-eliminar {
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-top: 10px;
-    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-}
-
-.reservas-lista button:hover,
-.reservas-page .reserva-btn-eliminar:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-}
-
-/* Contenedor exterior de la validación de clave en principal.html, centrado como reservas/reseñas */
+/* Clases únicas de acceso interno, tablas y estados */
 .acceso-personal-section {
     width: 100%;
     max-width: 960px;
     margin: 24px auto 32px;
     padding: 0 20px;
     box-sizing: border-box;
-    font-family: inherit;
 }
 
-/* Tarjeta blanca con borde lateral azul marino, igual al estilo de tarjetas de reservas y reseñas */
-.acceso-personal-card {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 24px 28px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
-
-/* Título de la tarjeta de acceso interno */
-.acceso-personal-card h3 {
-    color: var(--color-secondary);
-    font-size: 22px;
-    font-weight: 700;
-    margin: 0 0 8px 0;
-}
-
-/* Texto explicativo de la validación de palabra clave */
-.acceso-personal-card p {
-    color: #2b2b2b;
-    font-size: 16px;
-    line-height: 1.6;
-    margin: 0 0 16px 0;
-}
-
-/* Fila flexible para el campo de clave y el botón "Verificar" */
 .acceso-input-grupo {
     display: flex;
     flex-wrap: wrap;
@@ -789,7 +426,6 @@ main.reservas-page {
     gap: 10px;
 }
 
-/* Input de palabra clave con borde suave y radio acorde a los formularios del sitio */
 .acceso-input-grupo input {
     flex: 1 1 240px;
     font-family: inherit;
@@ -802,148 +438,33 @@ main.reservas-page {
     box-sizing: border-box;
 }
 
-/* Botón "Verificar" con el azul institucional y hover rojo como en reservas/reseñas */
-.acceso-input-grupo button {
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 9px 20px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-.acceso-input-grupo button:hover {
-    background-color: var(--color-terciario);
-    transform: translateY(-1px);
-}
-
-/* Mensaje de resultado al validar la clave */
 .mensaje-clave {
-    font-family: inherit;
     font-size: 15px;
     font-weight: 600;
-    margin: 12px 0 0 0;
+    margin: 12px 0 0;
 }
 
-/* Estado válido en verde oscuro legible sobre fondo claro */
-.mensaje-clave.ok {
-    color: #166534;
-}
+.mensaje-clave.ok { color: #166534; }
+.mensaje-clave.error { color: var(--color-terciario); }
 
-/* Estado inválido en rojo institucional */
-.mensaje-clave.error {
-    color: var(--color-terciario);
-}
-
-/* Botón que aparece al validar la clave para abrir el panel de empleados y turnos */
-.btn-panel-oculto {
-    margin-top: 14px;
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 10px 18px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-}
-
-.btn-panel-oculto:hover {
-    opacity: 0.92;
-    transform: translateY(-1px);
-}
-
-/* Contenedor principal del panel de empleados y turnos, igual al marco whitesmoke de reservas/reseñas */
-.panel-info-page {
-    background-color: whitesmoke;
-    width: 100%;
-    max-width: 960px;
-    margin: 24px auto 70px;
-    padding: 28px;
-    border-radius: 10px;
-    box-sizing: border-box;
-    font-family: inherit;
-}
-
-/* Cabecera del panel con título subrayado y botón "Ocultar" a la derecha */
 .panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    margin: 0 0 24px 0;
+    margin-bottom: 24px;
     padding-bottom: 12px;
     border-bottom: 2px solid var(--color-secondary);
 }
 
-/* Título principal del panel de empleados y turnos */
-.panel-header h1 {
-    color: var(--color-secondary);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    margin: 0;
-}
-
-/* Botón secundario para ocultar y resetear el panel de personal */
-.btn-cerrar-panel {
-    background-color: var(--color-primary);
-    color: var(--color-secondary);
-    border: 1px solid var(--color-secondary);
-    border-radius: 6px;
-    padding: 9px 16px;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.btn-cerrar-panel:hover {
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-}
-
-/* Cada bloque de tabla (Empleados / Turnos) en tarjeta blanca con borde lateral azul */
-.tabla-bloque {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 20px 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
-
-.tabla-bloque:last-child {
-    margin-bottom: 0;
-}
-
-/* Subtítulo de cada tabla dentro del panel */
-.tabla-bloque h2 {
-    color: var(--color-secondary);
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 14px 0;
-}
-
-/* Permite desplazamiento horizontal limpio en pantallas angostas sin romper el layout */
 .tabla-contenedor {
     width: 100%;
     overflow-x: auto;
 }
 
-/* Tabla de empleados y turnos con encabezados azul marino y filas alternadas suaves */
 .tabla-datos {
     width: 100%;
     border-collapse: collapse;
-    font-family: inherit;
     font-size: 15px;
     text-align: left;
 }
@@ -963,49 +484,32 @@ main.reservas-page {
     vertical-align: middle;
 }
 
-.tabla-datos tbody tr:nth-child(even) {
-    background-color: #f8f9fc;
-}
+.tabla-datos tbody tr:nth-child(even) { background-color: #f8f9fc; }
+.tabla-datos tbody tr:hover { background-color: #eef1f8; }
 
-.tabla-datos tbody tr:hover {
-    background-color: #eef1f8;
-}
-
-/* Etiquetas de estado ("Activo" / "Expirado") usadas en la tabla de turnos */
-.badge-activo {
-    display: inline-block;
-    background-color: #dcfce7;
-    color: #166534;
+.tabla-datos tbody button {
+    background-color: var(--color-terciario);
+    color: var(--color-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 6px 10px;
     font-size: 13px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 999px;
+    white-space: nowrap;
 }
 
+.badge-activo,
 .badge-inactivo {
     display: inline-block;
-    background-color: #fee2e2;
-    color: var(--color-terciario);
     font-size: 13px;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
 }
-.panel-info {
-    background-color: var(--color-primary);
-    border: 1px solid #e2e4ec;
-    border-left: 5px solid var(--color-secondary);
-    border-radius: 8px;
-    padding: 20px 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 3px 10px rgba(0, 0, 70, 0.06);
-}
 
-.panel-info h2 {
-    color: var(--color-secondary);
-    font-size: 20px;
-    margin: 0 0 14px;
-}
+.badge-activo { background-color: #dcfce7; color: #166534; }
+.badge-inactivo { background-color: #fee2e2; color: var(--color-terciario); }
 
 #form-empleado,
 #form-turno {
@@ -1044,29 +548,8 @@ main.reservas-page {
     resize: vertical;
 }
 
-#form-empleado button[type="submit"],
-#form-turno button[type="submit"],
-.tabla-datos tbody button {
-    background-color: var(--color-terciario);
-    color: var(--color-primary);
-    font-size: 15px;
-    font-weight: 600;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: transform 0.15s ease, opacity 0.2s ease;
-}
-
-#form-empleado button[type="submit"]:hover,
-#form-turno button[type="submit"]:hover,
-.tabla-datos tbody button:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-}
-
-.tabla-datos tbody button {
-    padding: 6px 10px;
-    font-size: 13px;
-    white-space: nowrap;
+/* Acciones propias en tarjetas: agrupa Editar (.btn-azul) y Eliminar/Cancelar (.btn-rojo) */
+.fila-acciones .btn-azul,
+.fila-acciones .btn-rojo {
+    margin-top: 0;
 }

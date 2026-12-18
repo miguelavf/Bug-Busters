@@ -66,26 +66,26 @@
 
         <!-- Validación de palabra clave para habilitar el acceso interno del personal -->
         <section id="acceso-personal" class="acceso-personal-section">
-            <div class="acceso-personal-card">
+            <div class="tarjeta-borde">
                 <h3>Acceso Personal</h3>
                 <p>Ingresá la palabra clave del local para habilitar la consulta de empleados y turnos.</p>
                 <div class="acceso-input-grupo">
                     <input type="password" id="clave-acceso" placeholder="Palabra clave..." autocomplete="off">
-                    <button type="button" id="btn-validar-clave">Verificar</button>
+                    <button type="button" id="btn-validar-clave" class="btn-azul">Verificar</button>
                 </div>
                 <p id="mensaje-clave" class="mensaje-clave"></p>
-                <button type="button" id="btn-ir-panel" class="btn-panel-oculto">Ver empleados y turnos</button>
+                <button type="button" id="btn-ir-panel" class="btn-rojo" style="margin-top: 14px; padding: 10px 18px;">Ver empleados y turnos</button>
             </div>
         </section>
 
         <!-- Panel oculto hasta validar la clave; acceso-personal.js rellena ambos tbody desde la API -->
-        <section id="seccion-tablas-personal" class="panel-info-page" style="display: none;">
+        <section id="seccion-tablas-personal" class="panel-marco" style="display: none; margin-top: 24px;">
             <div class="panel-header">
-                <h1>Empleados y Turnos</h1>
-                <button type="button" id="btn-ocultar-panel" class="btn-cerrar-panel">Ocultar</button>
+                <h1 class="titulo-seccion" style="border-bottom: none; margin: 0; padding: 0;">Empleados y Turnos</h1>
+                <button type="button" id="btn-ocultar-panel" class="btn-outline">Ocultar</button>
             </div>
 
-            <div class="panel-info">
+            <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Agregar Empleado</h2>
                 <form id="form-empleado">
                     <label for="nombre-empleado">Nombre:</label>
@@ -104,15 +104,15 @@
                     <input type="number" id="sueldo-empleado" name="sueldo_mensual" min="1" required>
 
                     <label for="anio-ingreso-empleado">Año de Ingreso:</label>
-                    <input type="number" id="anio-ingreso-empleado" name="anio_ingreso"  min="1" required>
+                    <input type="number" id="anio-ingreso-empleado" name="anio_ingreso" min="1" required>
 
                     <label for="faltas-empleado">Faltas:</label>
                     <input type="number" id="faltas-empleado" name="faltas" min="0" required>
 
-                    <button type="submit">Agregar Empleado</button>
+                    <button type="submit" class="btn-rojo">Agregar Empleado</button>
                 </form>
             </div>
-            <div class="tabla-bloque">
+            <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Tabla de Empleados</h2>
                 <div class="tabla-contenedor">
                     <table class="tabla-datos">
@@ -134,7 +134,7 @@
                 </div>
             </div>
 
-            <div class="panel-info">
+            <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Agregar Turno</h2>
                 <form id="form-turno">
                     <label for="dia-turno">Día:</label>
@@ -158,11 +158,11 @@
                     <label for="observaciones-turno">Observaciones:</label>
                     <textarea id="observaciones-turno" name="observaciones"></textarea>
 
-                    <button type="submit">Agregar Turno</button>
+                    <button type="submit" class="btn-rojo">Agregar Turno</button>
                 </form>
             </div>
 
-            <div class="tabla-bloque">
+            <div class="tarjeta-borde">
                 <h2>Tabla de Turnos</h2>
                 <div class="tabla-contenedor">
                     <table class="tabla-datos">
