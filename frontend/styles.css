@@ -1070,3 +1070,37 @@ main.reservas-page {
     font-size: 13px;
     white-space: nowrap;
 }
+
+/* Fila de botones Editar / Eliminar en reservas y reseñas propias */
+.acciones-propias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.resenias-lista .resenia-btn-editar,
+.reservas-page .reserva-btn-editar {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 0;
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.resenias-lista .resenia-btn-editar:hover,
+.reservas-page .reserva-btn-editar:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.acciones-propias .resenia-btn-eliminar,
+.acciones-propias .reserva-btn-eliminar {
+    margin-top: 0;
+}
