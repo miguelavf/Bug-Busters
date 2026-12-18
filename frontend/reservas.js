@@ -294,36 +294,33 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function crearTarjetaReserva(reserva) {
         const card = document.createElement("article");
-        card.className = "reserva-card";
+        card.className = "tarjeta-borde";
 
         const mesa = infoMesas[reserva.mesa_id];
         const textoMesa = mesa ? `Mesa ${mesa.numero} (${mesa.sector})` : `Mesa ID ${reserva.mesa_id}`;
 
         const titulo = document.createElement("h3");
-        titulo.className = "reserva-cliente";
         titulo.textContent = `${reserva.nombre_cliente} · ${textoMesa}`;
 
         const meta = document.createElement("p");
-        meta.className = "reserva-meta";
         meta.textContent = `Fecha: ${normalizarFecha(reserva.fecha_reserva)} · Hora: ${normalizarHora(reserva.hora_reserva)} · Personas: ${reserva.cantidad_personas} · Código: ${reserva.codigo_reserva}`;
 
         const contacto = document.createElement("p");
-        contacto.className = "reserva-contacto";
         contacto.textContent = `Tel: ${reserva.telefono_contacto}`;
 
         const obs = document.createElement("p");
-        obs.className = "reserva-obs";
         obs.textContent = reserva.observaciones_comentarios || "";
 
         card.append(titulo, meta, contacto, obs);
 
         if (esReservaPropia(reserva.id)) {
+            // Agrupa Editar (azul) y Cancelar (rojo) en una fila reutilizable
             const acciones = document.createElement("div");
-            acciones.className = "acciones-propias";
+            acciones.className = "fila-acciones";
 
             const btnEditar = document.createElement("button");
             btnEditar.type = "button";
-            btnEditar.className = "reserva-btn-editar";
+            btnEditar.className = "btn-azul";
             btnEditar.textContent = "Editar mi reserva";
             btnEditar.addEventListener("click", function () {
                 iniciarEdicionReserva(reserva);
@@ -331,7 +328,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const btnEliminar = document.createElement("button");
             btnEliminar.type = "button";
-            btnEliminar.className = "reserva-btn-eliminar";
+            btnEliminar.className = "btn-rojo";
             btnEliminar.textContent = "Cancelar mi reserva";
             btnEliminar.addEventListener("click", function () {
                 eliminarReservaPropia(reserva.id);

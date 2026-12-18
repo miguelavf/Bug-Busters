@@ -198,23 +198,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function crearTarjetaResenia(resenia) {
         const card = document.createElement("article");
-        card.className = "resenia-card";
+        card.className = "tarjeta-borde";
 
         const header = document.createElement("div");
-        header.className = "resenia-header";
+        header.className = "fila-acciones";
 
         const cliente = document.createElement("h3");
-        cliente.className = "resenia-cliente";
         cliente.textContent = resenia.nombre_cliente || "Cliente";
 
         const puntaje = document.createElement("span");
-        puntaje.className = "resenia-calificacion";
         puntaje.textContent = `${resenia.calificacion}/10`;
 
         header.append(cliente, puntaje);
 
         const detalle = document.createElement("p");
-        detalle.className = "resenia-meta";
         const nombrePlato = nombresPlatos[resenia.menu_id] || `Plato #${resenia.menu_id}`;
         const textoRecomienda = resenia.recomendada ? "Recomendada" : "No recomendada";
         const fechaRaw = resenia.fecha || resenia.fecha_creacion || resenia.created_at || "";
@@ -224,18 +221,18 @@ document.addEventListener("DOMContentLoaded", function () {
             : `${nombrePlato} · ${textoRecomienda}`;
 
         const comentario = document.createElement("p");
-        comentario.className = "resenia-comentario";
         comentario.textContent = resenia.comentario || "";
 
         card.append(header, detalle, comentario);
 
         if (esReseniaPropia(resenia.id)) {
+            // Agrupa Editar (azul) y Eliminar (rojo) en una fila reutilizable
             const acciones = document.createElement("div");
-            acciones.className = "acciones-propias";
+            acciones.className = "fila-acciones";
 
             const btnEditar = document.createElement("button");
             btnEditar.type = "button";
-            btnEditar.className = "resenia-btn-editar";
+            btnEditar.className = "btn-azul";
             btnEditar.textContent = "Editar mi reseña";
             btnEditar.addEventListener("click", function () {
                 iniciarEdicionResenia(resenia);
@@ -243,7 +240,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const btnEliminar = document.createElement("button");
             btnEliminar.type = "button";
-            btnEliminar.className = "resenia-btn-eliminar";
+            btnEliminar.className = "btn-rojo";
             btnEliminar.textContent = "Eliminar mi reseña";
             btnEliminar.addEventListener("click", function () {
                 eliminarReseniaPropia(resenia.id);
