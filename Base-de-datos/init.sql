@@ -14,7 +14,7 @@ CREATE TABLE menu (
 /* ENTIDAD: RECETAS */
 CREATE TABLE recetas (
     id SERIAL PRIMARY KEY,
-    menu_id INT UNIQUE NOT NULL REFERENCES menu(id) ON DELETE CASCADE,         /* Relacion uno a uno (1-1) con la tabla menu */
+    menu_id INT UNIQUE NOT NULL REFERENCES menu(id),                           /* Relacion uno a uno (1-1) con la tabla menu */
     tiempo_preparacion INT NOT NULL,                                           /* El tiempo que toma la preparacion de la receta */
     ingredientes TEXT NOT NULL,                                                /* Los ingredientes que usa la receta */
     cantidad_porciones SMALLINT NOT NULL,                                      /* La cantidad de porciones o de alimentos que salen con la receta */
@@ -37,59 +37,77 @@ CREATE TABLE mesas (
 /* ENTIDAD: RESERVAS */
 CREATE TABLE reservas (
     id SERIAL PRIMARY KEY,
-    mesa_id INT NOT NULL REFERENCES mesas(id) ON DELETE CASCADE,           /* Relacion uno a muchos (1-n) con la tabla mesas */
-    codigo_reserva VARCHAR(100) UNIQUE NOT NULL,                           /* El codigo de la reserva (necesario para poder acceder a la mesa) */
-    nombre_cliente TEXT NOT NULL,                                          /* El nombre bajo el que estara la mesa de la reserva */
-    cantidad_personas SMALLINT NOT NULL,                                   /* La cantidad de personas que van a ser */
-    fecha_reserva DATE NOT NULL,                                   /* La fecha en la cual se reserva. Ejemplo: 13/11/2026 */
-    hora_reserva TIME NOT NULL,                                    /* La hora a la cual se reserva. Ejemplo: 19:30 hs */
-    telefono_contacto VARCHAR(100) NOT NULL,                               /* El telefono de la persona que reserva */
-    observaciones_comentarios TEXT NULL                                    /* Algunos comentarios o aclaraciones sobre su reserva */
+    mesa_id INT NOT NULL REFERENCES mesas(id),                                                                                          /* Relacion uno a muchos (1-n) con la tabla mesas */
+    codigo_reserva VARCHAR(100) UNIQUE NOT NULL CHECK (                                                                                 /* El codigo de la reserva (necesario para poder acceder a la mesa) */
+        length(trim(codigo_reserva)) >= 4
+        AND codigo_reserva ~ '^[A-Za-z0-9-]+$'
+    ),                                                                    
+    nombre_cliente VARCHAR(100) NOT NULL CHECK(                                                                                         /* El nombre bajo el que estara la mesa de la reserva */
+        length(trim(nombre_cliente)) >= 3
+        AND nombre_cliente ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'
+    ),
+    cantidad_personas SMALLINT NOT NULL CHECK(cantidad_personas BETWEEN 1 AND 30),                                                      /* La cantidad de personas que van a ser */
+    fecha_reserva DATE NOT NULL CHECK(fecha_reserva BETWEEN '2020-01-01' AND '2027-12-31'),                                                                                    /* La fecha en la cual se reserva. Ejemplo: 13/11/2026 */
+    hora_reserva TIME NOT NULL CHECK (                                                                                                  /* La hora a la cual se reserva. Ejemplo: 19:30 */
+        (hora_reserva BETWEEN '11:00' AND '16:00')
+        OR (hora_reserva >= '18:30' OR hora_reserva <= '01:00')
+    ),
+    telefono_contacto BIGINT NOT NULL CHECK (telefono_contacto BETWEEN 10000000 AND 9999999999999999),                                  /* El telefono de la persona que reserva */
+    observaciones_comentarios TEXT NULL CHECK(observaciones_comentarios IS NULL OR length(trim(observaciones_comentarios)) >= 3)        /* Algunos comentarios o aclaraciones sobre su reserva */
 );
 
 /* ENTIDAD: EMPLEADOS */
 CREATE TABLE empleados (
     id SERIAL PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL,                                           /* El nombre del empleado */
-    dni BIGINT UNIQUE NOT NULL,                                             /* El dni del empleado */
-    telefono VARCHAR(100) NOT NULL,                                         /* El telefono de contacto del empleado */
-    rol TEXT NOT NULL,                                                      /* El rol del empleado (mozo, parrillero, cajero, etc) */
-    sueldo_mensual DECIMAL(10,2) NOT NULL,                                  /* La plata que cobra el empleado mensualmente */ 
-    anio_ingreso SMALLINT NOT NULL,                                         /* El año en que el empleado comenzo a trabajar */
-    cantidad_faltas SMALLINT NOT NULL                                       /* La cantidad de veces que el empleado falto a su turno (esto despues se descuenta del sueldo) */ 
+    nombre VARCHAR(100) NOT NULL CHECK (                                                              /* El nombre del empleado */
+        length(trim(nombre)) >= 3
+        AND nombre ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'
+    ),
+    dni BIGINT UNIQUE NOT NULL CHECK(dni BETWEEN 1000000 AND 99999999),                               /* El dni del empleado */
+    telefono BIGINT NOT NULL CHECK(telefono BETWEEN 10000000 AND 999999999999999),                    /* El telefono de contacto del empleado */
+    rol VARCHAR(100) NOT NULL CHECK (                                                                 /* El rol del empleado (mozo, cajero, parrillero, encargado) */
+    lower(trim(rol)) IN ('mozo', 'parrillero', 'cajero', 'encargado')
+    ),                                                                                
+    sueldo_mensual DECIMAL(10,2) NOT NULL CHECK(sueldo_mensual > 0),                                  /* La plata que cobra el empleado mensualmente */ 
+    anio_ingreso SMALLINT NOT NULL CHECK(anio_ingreso BETWEEN 2020 AND 2026),                         /* El año en que el empleado comenzo a trabajar */
+    cantidad_faltas SMALLINT NOT NULL CHECK(cantidad_faltas >= 0)                                     /* La cantidad de veces que el empleado falto a su turno (esto despues se descuenta del sueldo) */ 
 );
 
 /* ENTIDAD: TURNOS */
 CREATE TABLE turnos (
     id SERIAL PRIMARY KEY,
-    dia VARCHAR(100) NOT NULL,                                              /* El dia del turno */
-    horario_inicio VARCHAR(100) NOT NULL,                                   /* El horario de inicio del turno */
-    horario_final VARCHAR(100) NOT NULL,                                    /* El horario de finalizacion del turno */
-    activo BOOLEAN NOT NULL,                                                /* TRUE si el turno esta activo o FALSE si el turno ya expiro */
-    observaciones TEXT NULL,                                                /* Aqui se notifica si el empleado llego tarde a su turno y por que */
-    cantidad_empleados SMALLINT NOT NULL                                    /* La cantidad de empleados que se requieren para cubrir el turno */
+    dia VARCHAR(100) NOT NULL CHECK(lower(trim(dia)) IN ('lunes', 'martes', 'miercoles', 'miércoles', 'jueves', 'viernes', 'sabado', 'sábado', 'domingo')),          /* El dia del turno */
+    horario_inicio TIME NOT NULL,                                                                                                                                    /* El horario de inicio del turno */
+    horario_final TIME NOT NULL,                                                                                                                                     /* El horario de finalizacion del turno */
+    activo BOOLEAN NOT NULL,                                                                                                                                         /* TRUE si el turno esta activo o FALSE si el turno ya expiro */
+    observaciones TEXT CHECK (observaciones IS NULL OR length(trim(observaciones)) >= 3),                                                                            /* Aqui se notifica si algun empleado llego tarde a su turno y por que */
+    cantidad_empleados SMALLINT NOT NULL CHECK(cantidad_empleados > 0),                                                                                              /* La cantidad de empleados que se requieren para cubrir el turno */
+    CHECK(horario_inicio >= '11:00' AND (horario_final > horario_inicio OR horario_final <= '01:00'))                                                                /* Valido el horario_inicio y el horario_final */
 );
 
 /* ENTIDAD: RESEÑAS */
 CREATE TABLE resenias (
     id SERIAL PRIMARY KEY,
-    menu_id INT NOT NULL REFERENCES menu(id) ON DELETE CASCADE,           /* Relacion uno a muchos (1-n) con la tabla menu */
-    nombre_cliente VARCHAR(100) NOT NULL,                                 /* Nombre del cliente que envia la reseña */
-    calificacion SMALLINT NOT NULL,                                       /* Calificacion del plato, servicio y lugar (del 1 al 10) */
-    comentario TEXT NULL,                                                 /* Un breve comentario que detalle la opinion */
-    fecha DATE NOT NULL,                                          /* El dia en que se hizo la reseña (importante para ver si es vieja o reciente) */
-    recomendada BOOLEAN NOT NULL                                          /* TRUE si la recomienda o FALSE si no la recomienda */
+    menu_id INT NOT NULL REFERENCES menu(id),                                                   /* Relacion uno a muchos (1-n) con la tabla menu */
+    nombre_cliente VARCHAR(100) NOT NULL CHECK (                                                /* Nombre del cliente que envia la reseña (validando con regex)*/
+    length(trim(nombre_cliente)) >= 3
+    AND nombre_cliente ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'                     
+    ),                                                                                              
+    calificacion SMALLINT NOT NULL CHECK(calificacion BETWEEN 1 AND 10),                        /* Calificacion del plato, servicio y lugar (del 1 al 10) */
+    comentario TEXT CHECK (comentario IS NULL OR length(trim(comentario)) >= 3),                /* Un breve comentario que detalle la opinion */
+    fecha DATE NOT NULL CHECK (fecha BETWEEN '2020-01-01' AND CURRENT_DATE),                    /* El dia en que se hizo la reseña (importante para ver si es vieja o reciente) */
+    recomendada BOOLEAN NOT NULL                                                                /* TRUE si la recomienda o FALSE si no la recomienda */
 );
 
 /* TABLA INTERMEDIA: EMPLEADOS_TURNOS (NO CUENTA COMO ENTIDAD) RELACION MUCHOS A MUCHOS (n-m) */
 CREATE TABLE empleados_turnos (
     id SERIAL PRIMARY KEY,
-    empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,    /* Si se elimina el empleado, se elimina la asignacion del empleado del turno */
-    turno_id INT NOT NULL REFERENCES turnos(id) ON DELETE CASCADE,          /* Si se elimina el turno, se elimina la asignacion del empleado del turno */
-    asistencia_empleado VARCHAR(100) NOT NULL,                              /* El empleado estuvo presente o ausente */
-    horas_extras SMALLINT NOT NULL,                                         /* La cantidad de horas extras que trabajo el empleado en su turno */
-    feriados BOOLEAN NOT NULL,                                              /* TRUE si, a pesar del feriado, el empleado cubrio su turno o FALSE si no lo hizo */
-    UNIQUE (empleado_id, turno_id)                                          /* Evita duplicar el mismo turno al mismo empleado */    
+    empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,                                                          /* Si se elimina el empleado, se elimina la asignacion del empleado del turno */
+    turno_id INT NOT NULL REFERENCES turnos(id) ON DELETE CASCADE,                                                                /* Si se elimina el turno, se elimina la asignacion del empleado del turno */
+    asistencia_empleado VARCHAR(100) NOT NULL CHECK(asistencia_empleado IN ('Presente', 'Ausente', 'Tarde')),                     /* El empleado estuvo presente, ausente o llegó tarde */
+    horas_extras SMALLINT NOT NULL CHECK(horas_extras >= 0),                                                                      /* La cantidad de horas extras que trabajo el empleado en su turno */
+    feriados BOOLEAN NOT NULL,                                                                                                    /* TRUE si, a pesar del feriado, el empleado cubrio su turno o FALSE si no lo hizo */
+    UNIQUE (empleado_id, turno_id)                                                                                                /* Evita duplicar el mismo turno al mismo empleado */    
 );
 
 
@@ -136,28 +154,28 @@ VALUES
 
 INSERT INTO reservas (mesa_id, codigo_reserva, nombre_cliente, cantidad_personas, fecha_reserva, hora_reserva, telefono_contacto, observaciones_comentarios)
 VALUES
-    (1, '2026-RESERVA-101-MGZ', 'Matias Guzman', 4, '2026-11-19', '23:30', '11-5462-3786', 'Mesa VIP con juegos de mesa incluidos'),
-    (5, '2026-RESERVA-102-MV', 'Miguel Vegas', 8, '2026-11-20', '20:00', '11-8394-2561', 'Contiene sillones'),
-    (2, '2026-RESERVA-MS', 'Martiniano Salvadores', 2, '2026-11-22', '18:30', '11-2567-8243', NULL),
-    (3, '2026-RESERVA-IL', 'Ian Lucca', 6, '2026-11-23', '15:00', '11-5459-9815', 'Mesa debajo del aire acondicionado');
+    (1, '2026-RESERVA-101-MGZ', 'Matias Guzman', 4, '2026-11-19', '23:30', '1154623786', 'Mesa VIP con juegos de mesa incluidos'),
+    (5, '2026-RESERVA-102-MV', 'Miguel Vegas', 8, '2026-11-20', '20:00', '1183942561', 'Contiene sillones'),
+    (2, '2026-RESERVA-MS', 'Martiniano Salvadores', 2, '2026-11-22', '18:30', '1125678243', NULL),
+    (3, '2026-RESERVA-IL', 'Ian Lucca', 6, '2026-11-23', '15:00', '1154599815', 'Mesa debajo del aire acondicionado');
 
 INSERT INTO empleados (nombre, dni, telefono, rol, sueldo_mensual, anio_ingreso, cantidad_faltas) 
 VALUES
-    ('Emanuel Mas', 39654231, '11-5984-2376', 'Mozo', 1400000.00, 2025, 0),
-    ('Nestor Ortigoza', 35423162, '11-7862-9419', 'Parrillero', 2000000.00, 2022, 3),
-    ('Leandro Romagnoli', 36498222, '11-9241-1221', 'Encargado', 1000000.00, 2026, 0),
-    ('Julio Buffarini', 42229845, '11-2664-3351', 'Cajero', 900000.00, 2025, 2),
-    ('Sebastian Torrico', 33455218, '11-7561-2107', 'Mozo', 1500000.00, 2024, 0),
-    ('Martin Cauteruccio', 28746102, '11-2906-4315', 'Parrillero', 2400000.00, 2023, 1);
+    ('Emanuel Mas', 39654231, '1159842376', 'Mozo', 1400000.00, 2025, 0),
+    ('Nestor Ortigoza', 35423162, '1178629419', 'Parrillero', 2000000.00, 2022, 3),
+    ('Leandro Romagnoli', 36498222, '1192411221', 'Encargado', 1000000.00, 2026, 0),
+    ('Julio Buffarini', 42229845, '1126643351', 'Cajero', 900000.00, 2025, 2),
+    ('Sebastian Torrico', 33455218, '1175612107', 'Mozo', 1500000.00, 2024, 0),
+    ('Martin Cauteruccio', 28746102, '1129064315', 'Parrillero', 2400000.00, 2023, 1);
 
 INSERT INTO turnos (dia, horario_inicio, horario_final, activo, observaciones, cantidad_empleados)
 VALUES 
-    ('Miercoles', '19:00 hs', '23:59 hs', TRUE, NULL, 2),
-    ('Sabado', '17:00 hs', '23:00 hs', FALSE, 'Tuvo libre por feriado', 2),
-    ('Domingo', '18:00 hs', '23:30 hs', TRUE, NULL, 1),
-    ('Viernes', '20:00 hs', '23:59 hs', TRUE, 'Llego tarde por el trafico', 1),
-    ('Martes', '19:00 hs', '23:59 hs', TRUE, NULL, 2),
-    ('Jueves', '17:00 hs', '23:00 hs', TRUE, 'Llego tarde porque nacio su hijo', 2);
+    ('Miercoles', '19:00', '23:59', TRUE, NULL, 2),
+    ('Sabado', '17:00', '23:00', FALSE, 'Tuvo libre por feriado', 2),
+    ('Domingo', '18:00', '23:30', TRUE, NULL, 1),
+    ('Viernes', '20:00', '23:59', TRUE, 'Llego tarde por el trafico', 1),
+    ('Martes', '19:00', '23:59', TRUE, NULL, 2),
+    ('Jueves', '17:00', '23:00', TRUE, 'Llego tarde porque nacio su hijo', 2);
 
 INSERT INTO resenias (menu_id, nombre_cliente, calificacion, comentario, fecha, recomendada)
 VALUES 
@@ -170,7 +188,7 @@ INSERT INTO empleados_turnos (empleado_id, turno_id, asistencia_empleado, horas_
 VALUES 
     (2, 2, 'Ausente', 0, TRUE),
     (3, 1, 'Presente', 2, FALSE),
-    (4, 6, 'Ausente', 0, FALSE),
+    (4, 6, 'Tarde', 0, FALSE),
     (1, 5, 'Presente', 3, FALSE),
-    (6, 4, 'Ausente', 0, FALSE),
+    (6, 4, 'Tarde', 0, FALSE),
     (5, 3, 'Presente', 1, FALSE);
