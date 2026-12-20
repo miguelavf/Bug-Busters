@@ -40,7 +40,18 @@ function parseId(rawId) {
 function responderErrorDb(res, err) {
   if (err.code === "23505") {
     // 23505 = violación de UNIQUE (ej. DNI repetido, código de reserva duplicado).
-    return res.status(409).json({ error: "Ya existe un registro con ese dato único", detalle: err.detail });
+    const mensajeUnique =
+      err.constraint === "empleados_dni_key"
+        ? "Ya existe un empleado registrado con ese DNI"
+        : "Ya existe un registro con ese dato único";
+    return res.status(409).json({ error: mensajeUnique, detalle: err.detail });
+  }
+  if (err.code === "23514") {
+    // 23514 = violación de CHECK constraint definido en init.sql.
+    return res.status(400).json({
+      error: "Algún dato no cumple con las reglas de validación de la base de datos",
+      detalle: err.constraint || err.detail,
+    });
   }
   if (err.code === "23503") {
     // 23503 = violación de FOREIGN KEY (ej. menu_id o mesa_id no existe).

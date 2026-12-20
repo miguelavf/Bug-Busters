@@ -76,9 +76,9 @@ CREATE TABLE empleados (
     rol VARCHAR(100) NOT NULL CHECK (                                                                  /* El rol del empleado (mozo, cajero, parrillero, encargado) */
         lower(trim(rol)) IN ('mozo', 'parrillero', 'cajero', 'encargado')
     ),                                                                                
-    sueldo_mensual DECIMAL(10,2) NOT NULL CHECK (sueldo_mensual > 0),                                  /* La plata que cobra el empleado mensualmente */ 
+    sueldo_mensual DECIMAL(10,2) NOT NULL CHECK (sueldo_mensual BETWEEN 500000 AND 5000000),          /* La plata que cobra el empleado mensualmente */ 
     anio_ingreso SMALLINT NOT NULL CHECK (anio_ingreso BETWEEN 2020 AND 2026),                         /* El año en que el empleado comenzo a trabajar */
-    cantidad_faltas SMALLINT NOT NULL CHECK (cantidad_faltas >= 0)                                     /* La cantidad de veces que el empleado falto a su turno (esto despues se descuenta del sueldo) */ 
+    cantidad_faltas SMALLINT NOT NULL CHECK (cantidad_faltas BETWEEN 0 AND 100)                        /* La cantidad de veces que el empleado falto a su turno (esto despues se descuenta del sueldo) */ 
 );
 
 /* ENTIDAD: TURNOS */
@@ -91,7 +91,7 @@ CREATE TABLE turnos (
     horario_final TIME NOT NULL,                                                                                                                     /* El horario de finalizacion del turno */
     activo BOOLEAN NOT NULL,                                                                                                                         /* TRUE si el turno esta activo o FALSE si el turno ya expiro */
     observaciones TEXT NULL CHECK (observaciones IS NULL OR length(trim(observaciones)) >= 3),                                                       /* Aclaraciones generales sobre el turno o novedades de los empleados */
-    cantidad_empleados SMALLINT NOT NULL CHECK (cantidad_empleados > 0),                                                                             /* La cantidad de empleados que se requieren para cubrir el turno */
+    cantidad_empleados SMALLINT NOT NULL CHECK (cantidad_empleados BETWEEN 1 AND 30),                                                                /* La cantidad de empleados que se requieren para cubrir el turno */
     CHECK (horario_inicio >= '11:00' AND (horario_final > horario_inicio OR horario_final <= '01:00'))                                               
 );
 
