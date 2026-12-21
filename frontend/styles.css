@@ -250,7 +250,15 @@ body {
 
 .form-col input,
 .form-col select,
-.form-col textarea,
+.form-col textarea {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 8px 10px;
+    border: 1px solid #d0d4df;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
 .form-col button {
     font-family: inherit;
     font-size: 15px;
