@@ -98,8 +98,8 @@
                     <input type="text" id="telefono-empleado" name="telefono" required>
 
                     <label for="rol-empleado">Rol:</label>
-                    <select id="rol-empleado" name="rol">
-                        <option value="">Seleccionar rol...</option>
+                    <select id="rol-empleado" name="rol" required>
+                        <option value="" disabled selected>Seleccionar rol...</option>
                         <option value="Mozo">Mozo</option>
                         <option value="Parrillero">Parrillero</option>
                         <option value="Cajero">Cajero</option>
@@ -107,13 +107,13 @@
                     </select>
 
                     <label for="sueldo-empleado">Sueldo Mensual:</label>
-                    <input type="text" id="sueldo-empleado" name="sueldo_mensual" inputmode="numeric" autocomplete="off" required>
+                    <input type="number" id="sueldo-empleado" name="sueldo_mensual" min="500000" max="5000000" step="1" autocomplete="off" required>
 
                     <label for="anio-ingreso-empleado">Año de Ingreso:</label>
-                    <input type="text" id="anio-ingreso-empleado" name="anio_ingreso" inputmode="numeric" autocomplete="off" required>
+                    <input type="number" id="anio-ingreso-empleado" name="anio_ingreso" min="2020" max="2026" step="1" autocomplete="off" required>
 
                     <label for="faltas-empleado">Faltas:</label>
-                    <input type="text" id="faltas-empleado" name="faltas" inputmode="numeric" autocomplete="off" required>
+                    <input type="number" id="faltas-empleado" name="faltas" min="0" max="100" step="1" autocomplete="off" required>
 
                     <div class="fila-acciones" style="grid-column: 1 / -1;">
                         <button type="submit" id="btn-submit-empleado" class="btn-rojo">Agregar Empleado</button>
@@ -150,7 +150,7 @@
                 <form id="form-turno" novalidate>
                     <label for="dia-turno">Día:</label>
                     <select id="dia-turno" name="dia" required>
-                        <option value="">Seleccionar día...</option>
+                        <option value="" disabled selected>Seleccionar día...</option>
                         <option value="Lunes">Lunes</option>
                         <option value="Martes">Martes</option>
                         <option value="Miércoles">Miércoles</option>
@@ -162,14 +162,14 @@
 
                     <label for="turno-horario">Turno:</label>
                     <select id="turno-horario" name="turno" required>
-                        <option value="">Seleccionar turno...</option>
+                        <option value="" disabled selected>Seleccionar turno...</option>
                         <option value="11:00|16:00">1° Turno: 11:00 a 16:00 hs</option>
                         <option value="18:30|01:00">2° Turno: 18:30 a 01:00 hs</option>
                     </select>
 
                     <label for="estado-turno">Estado:</label>
                     <select id="estado-turno" name="estado" required>
-                        <option value="">Elegir estado...</option>
+                        <option value="" disabled selected>Elegir estado...</option>
                         <option value="true">Activo</option>
                         <option value="false">Expirado</option>
                     </select>

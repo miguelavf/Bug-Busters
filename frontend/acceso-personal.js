@@ -327,6 +327,8 @@ btnIrPanel.addEventListener("click", () => {
 
     seccionTablas.style.display = "block";
     cargarPersonalYTurnos();
+    actualizarValidacionTiempoReal(formEmpleado, validarEmpleado, errorEmpleado);
+    actualizarValidacionTiempoReal(formTurno, validarTurno, errorTurno);
     seccionTablas.scrollIntoView({ behavior: "smooth" });
 });
 
@@ -347,6 +349,7 @@ const btnCancelarEmpleado = document.getElementById("btn-cancelar-empleado");
 function cancelarEdicionEmpleado() {
     idEmpleadoEnEdicion = null;
     formEmpleado.reset();
+    formEmpleado.elements["rol"].value = "";
     Array.from(formEmpleado.elements).forEach((el) => {
         el.classList?.remove("input-ok", "input-error");
     });
@@ -354,6 +357,7 @@ function cancelarEdicionEmpleado() {
     if (tituloFormEmpleado) tituloFormEmpleado.textContent = "Agregar Empleado";
     if (btnSubmitEmpleado) btnSubmitEmpleado.textContent = "Agregar Empleado";
     if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "none";
+    actualizarValidacionTiempoReal(formEmpleado, validarEmpleado, errorEmpleado);
 }
 
 function iniciarEdicionEmpleado(id) {
@@ -378,6 +382,7 @@ function iniciarEdicionEmpleado(id) {
     if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "inline-block";
 
     formEmpleado.scrollIntoView({ behavior: "smooth", block: "center" });
+    actualizarValidacionTiempoReal(formEmpleado, validarEmpleado, errorEmpleado);
 }
 
 btnCancelarEmpleado?.addEventListener("click", cancelarEdicionEmpleado);
@@ -423,7 +428,7 @@ function validarEmpleado(form) {
             input: form.elements["sueldo_mensual"],
             campo: "Sueldo Mensual",
             ok: /^\d+(\.\d{1,2})?$/.test(sueldoStr) && sueldo >= 500000 && sueldo <= 5000000,
-            error: "Escribí un número entre 500000 y 5000000 (sin flechas)."
+            error: "Escribí un número entre 500000 y 5000000."
         },
         {
             input: form.elements["anio_ingreso"],
@@ -528,6 +533,9 @@ const btnCancelarTurno = document.getElementById("btn-cancelar-turno");
 function cancelarEdicionTurno() {
     idTurnoEnEdicion = null;
     formTurno.reset();
+    formTurno.elements["dia"].value = "";
+    formTurno.elements["turno"].value = "";
+    formTurno.elements["estado"].value = "";
     renderizarSelectorEmpleadosTurno(empleadosCache, []);
     Array.from(formTurno.elements).forEach((el) => {
         el.classList?.remove("input-ok", "input-error");
@@ -536,6 +544,7 @@ function cancelarEdicionTurno() {
     if (tituloFormTurno) tituloFormTurno.textContent = "Agregar Turno";
     if (btnSubmitTurno) btnSubmitTurno.textContent = "Agregar Turno";
     if (btnCancelarTurno) btnCancelarTurno.style.display = "none";
+    actualizarValidacionTiempoReal(formTurno, validarTurno, errorTurno);
 }
 
 function iniciarEdicionTurno(id) {
@@ -567,6 +576,7 @@ function iniciarEdicionTurno(id) {
     if (btnCancelarTurno) btnCancelarTurno.style.display = "inline-block";
 
     formTurno.scrollIntoView({ behavior: "smooth", block: "center" });
+    actualizarValidacionTiempoReal(formTurno, validarTurno, errorTurno);
 }
 
 btnCancelarTurno?.addEventListener("click", cancelarEdicionTurno);
@@ -707,29 +717,20 @@ formTurno.addEventListener("submit", async (e) => {
     }
 });
 
-// Limpia el borde verde/rojo de un campo apenas el usuario lo edita o lo vacía
-function limpiarEstadoAlEditar(form, contenedorErrores) {
-    const limpiar = (e) => {
-        const campo = e.target;
-        if (!campo.name) return;
-
-        if (campo.name === "empleados_ids") {
-            document.getElementById("selector-empleados-turno")?.classList.remove("input-ok", "input-error");
-        } else {
-            campo.classList.remove("input-ok", "input-error");
-        }
-
-        if (!form.querySelector(".input-ok, .input-error")) {
-            contenedorErrores.replaceChildren();
-        }
-    };
-
-    form.addEventListener("input", limpiar);
-    form.addEventListener("change", limpiar);
+// Valida en tiempo real y actualiza bordes verde/rojo + lista debajo de cada formulario
+function actualizarValidacionTiempoReal(form, fnValidar, contenedorErrores) {
+    const resultados = fnValidar(form);
+    mostrarResultadosValidacion(contenedorErrores, resultados);
 }
 
-limpiarEstadoAlEditar(formEmpleado, errorEmpleado);
-limpiarEstadoAlEditar(formTurno, errorTurno);
+function vincularValidacionEnVivo(form, fnValidar, contenedorErrores) {
+    const handler = () => actualizarValidacionTiempoReal(form, fnValidar, contenedorErrores);
+    form.addEventListener("input", handler);
+    form.addEventListener("change", handler);
+}
+
+vincularValidacionEnVivo(formEmpleado, validarEmpleado, errorEmpleado);
+vincularValidacionEnVivo(formTurno, validarTurno, errorTurno);
 
 async function eliminarEmpleadoPorId(idEmpleado) {
     errorEmpleado.replaceChildren();

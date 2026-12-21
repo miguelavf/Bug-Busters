@@ -6,9 +6,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Franjas de apertura del local según el footer: 11:00 a 16:00 y 18:30 a 01:00 cada 30 minutos
     const HORARIOS_APERTURA = [
-        "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00",
+        "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
         "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30",
-        "00:00", "00:30", "01:00"
+        "00:00", "00:30"
     ];
 
     // Referencias a los controles de búsqueda de disponibilidad
@@ -31,7 +31,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputTelefono = document.getElementById("telefono-contacto");
     const inputCodigo = document.getElementById("codigo-reserva");
     const inputObservaciones = document.getElementById("observaciones-reserva");
+    const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$/;
+    const REGEX_CODIGO = /^[A-Za-z0-9-]+$/;
+
     const listaContenedor = document.getElementById("reservas-lista");
+
+    const listaValidacion = document.createElement("ul");
+    listaValidacion.className = "lista-validacion";
+    formulario.appendChild(listaValidacion);
 
     // Caché en memoria de reservas cargadas, mesas habilitadas y diccionario { [idMesa]: objetoMesa }
     let reservasActuales = [];
@@ -131,6 +138,13 @@ document.addEventListener("DOMContentLoaded", function () {
             optTodos.value = "";
             optTodos.textContent = "Todos los horarios de apertura";
             selectEl.appendChild(optTodos);
+        } else {
+            const optDefault = document.createElement("option");
+            optDefault.value = "";
+            optDefault.textContent = "Seleccionar hora";
+            optDefault.disabled = true;
+            optDefault.selected = true;
+            selectEl.appendChild(optDefault);
         }
 
         let i = 0;
@@ -168,16 +182,189 @@ document.addEventListener("DOMContentLoaded", function () {
         return conflicto;
     }
 
+   function codigoYaExiste(codigo, idExcluir) {
+        const buscado = String(codigo || "").trim().toLowerCase();
+        if (!buscado) return false;
+        for (let i = 0; i < reservasActuales.length; i++) {
+            const r = reservasActuales[i];
+            const esLaMisma = idExcluir !== null && idExcluir !== undefined && Number(r.id) === Number(idExcluir);
+            if (!esLaMisma && String(r.codigo_reserva || "").trim().toLowerCase() === buscado) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function aplicarEstadoCampo(elemento, esValido) {
+        if (!elemento) return;
+        elemento.classList.remove("input-ok", "input-error");
+        elemento.classList.add(esValido ? "input-ok" : "input-error");
+    }
+
+    function limpiarEstilosValidacion() {
+        const campos = [
+            selectMesa, inputFecha, inputHora, inputNombre,
+            inputPersonas, inputTelefono, inputCodigo, inputObservaciones
+        ];
+        for (let i = 0; i < campos.length; i++) {
+            if (campos[i]) {
+                campos[i].classList.remove("input-ok", "input-error");
+            }
+        }
+        listaValidacion.innerHTML = "";
+    }
+
+    function actualizarMaxPersonas() {
+        const mesaObj = infoMesas[Number(selectMesa.value)];
+        const maxPermitido = mesaObj && mesaObj.capacidad ? Number(mesaObj.capacidad) : 15;
+        inputPersonas.min = "1";
+        inputPersonas.max = String(maxPermitido);
+    }
+
+    function validarFormularioReserva(mostrarLista = true) {
+        actualizarMaxPersonas();
+        const resultados = [];
+        let todoOk = true;
+
+        const mesaId = Number(selectMesa.value);
+        const mesaObj = infoMesas[mesaId];
+        let mesaOk = Boolean(mesaId && mesaObj && mesaObj.en_servicio !== false);
+        let msgMesa = mesaOk
+            ? `Mesa: Mesa ${mesaObj.numero} (${mesaObj.sector}, cap. ${mesaObj.capacidad}).`
+            : "Mesa: Debe seleccionar una mesa habilitada.";
+
+        const fechaVal = normalizarFecha(inputFecha.value);
+        const fechaOk = /^\d{4}-\d{2}-\d{2}$/.test(fechaVal) &&
+            fechaVal >= "2020-01-01" &&
+            fechaVal <= "2027-12-31";
+        aplicarEstadoCampo(inputFecha, fechaOk);
+        resultados.push({
+            ok: fechaOk,
+            texto: fechaOk
+                ? "Fecha: Válida (entre 2020-01-01 y 2027-12-31)."
+                : "Fecha: Obligatoria, debe estar entre 01/01/2020 y 31/12/2027."
+        });
+        if (!fechaOk) todoOk = false;
+
+        const horaVal = normalizarHora(inputHora.value);
+        const horaOk = esHorarioAperturaValido(horaVal);
+        aplicarEstadoCampo(inputHora, horaOk);
+        resultados.push({
+            ok: horaOk,
+            texto: horaOk
+                ? `Hora: ${horaVal} hs (dentro del horario de atención).`
+                : "Hora: Debe estar entre 11:00–15:30 hs o 18:30–00:30 hs."
+        });
+        if (!horaOk) todoOk = false;
+
+        if (mesaOk && fechaOk && horaOk && hayConflictoReserva(mesaId, fechaVal, horaVal, idReservaEnEdicion)) {
+            mesaOk = false;
+            msgMesa = `Mesa: La Mesa ${mesaObj.numero} ya está reservada el ${fechaVal} a las ${horaVal} hs.`;
+        }
+        aplicarEstadoCampo(selectMesa, mesaOk);
+        resultados.unshift({ ok: mesaOk, texto: msgMesa });
+        if (!mesaOk) todoOk = false;
+
+        const nombreVal = inputNombre.value.trim();
+        const nombreOk = nombreVal.length >= 3 &&
+            nombreVal.length <= 100 &&
+            REGEX_NOMBRE.test(nombreVal);
+        aplicarEstadoCampo(inputNombre, nombreOk);
+        resultados.push({
+            ok: nombreOk,
+            texto: nombreOk
+                ? "Nombre y apellido: Válido."
+                : "Nombre y apellido: Mínimo 3 letras, solo letras y espacios simples (sin números ni símbolos)."
+        });
+        if (!nombreOk) todoOk = false;
+
+        const personasRaw = inputPersonas.value.trim();
+        const personasNum = Number(personasRaw);
+        let personasOk = personasRaw !== "" &&
+            Number.isInteger(personasNum) &&
+            personasNum >= 1 &&
+            personasNum <= 15;
+        let msgPersonas = "Cantidad de personas: Debe ser un entero entre 1 y 15.";
+
+        if (personasOk && mesaObj && personasNum > Number(mesaObj.capacidad)) {
+            personasOk = false;
+            msgPersonas = `Cantidad de personas: Supera la capacidad de la Mesa ${mesaObj.numero} (máx. ${mesaObj.capacidad}).`;
+        } else if (personasOk) {
+            msgPersonas = `Cantidad de personas: Válida (${personasNum}).`;
+        }
+        aplicarEstadoCampo(inputPersonas, personasOk);
+        resultados.push({ ok: personasOk, texto: msgPersonas });
+        if (!personasOk) todoOk = false;
+
+        const telVal = inputTelefono.value.trim();
+        const telNum = Number(telVal);
+        const telOk = /^\d{8,15}$/.test(telVal) &&
+            telNum >= 10000000 &&
+            telNum <= 999999999999999;
+        aplicarEstadoCampo(inputTelefono, telOk);
+        resultados.push({
+            ok: telOk,
+            texto: telOk
+                ? "Teléfono: Válido."
+                : "Teléfono: Debe tener entre 8 y 15 dígitos numéricos (sin espacios ni guiones)."
+        });
+        if (!telOk) todoOk = false;
+
+        const codigoVal = inputCodigo.value.trim();
+        let codigoOk = codigoVal.length >= 4 &&
+            codigoVal.length <= 100 &&
+            REGEX_CODIGO.test(codigoVal);
+        let msgCodigo = "Código de reserva: Mínimo 4 caracteres (solo letras, números y guiones, sin espacios).";
+
+        if (codigoOk && codigoYaExiste(codigoVal, idReservaEnEdicion)) {
+            codigoOk = false;
+            msgCodigo = "Código de reserva: Ya existe una reserva con ese código (debe ser único).";
+        } else if (codigoOk) {
+            msgCodigo = "Código de reserva: Válido y disponible.";
+        }
+        aplicarEstadoCampo(inputCodigo, codigoOk);
+        resultados.push({ ok: codigoOk, texto: msgCodigo });
+        if (!codigoOk) todoOk = false;
+
+        const obsVal = inputObservaciones.value.trim();
+        const obsOk = obsVal.length === 0 || obsVal.length >= 3;
+        aplicarEstadoCampo(inputObservaciones, obsOk);
+        resultados.push({
+            ok: obsOk,
+            texto: obsOk
+                ? (obsVal.length === 0 ? "Observaciones: Opcional (vacío permitido)." : "Observaciones: Válidas.")
+                : "Observaciones: Si se completa, debe tener al menos 3 caracteres."
+        });
+        if (!obsOk) todoOk = false;
+
+        if (mostrarLista) {
+            listaValidacion.innerHTML = "";
+            for (let i = 0; i < resultados.length; i++) {
+                const li = document.createElement("li");
+                li.className = resultados[i].ok ? "item-ok" : "item-error";
+                li.textContent = `${resultados[i].ok ? "✓" : "✗"} ${resultados[i].texto}`;
+                listaValidacion.appendChild(li);
+            }
+        }
+
+        return todoOk;
+    }
+
     function abrirFormulario() {
         formulario.hidden = false;
         btnToggleReserva.textContent = "Ocultar formulario";
+        validarFormularioReserva(true);
     }
 
     function cerrarFormulario() {
         idReservaEnEdicion = null;
         formulario.hidden = true;
         formulario.reset();
+        selectMesa.value = "";
+        actualizarMaxPersonas();
         poblarSelectHorarios(inputHora, false);
+        inputHora.value = "";
+        limpiarEstilosValidacion();
         if (btnSubmitReserva) {
             btnSubmitReserva.textContent = "Confirmar reserva";
         }
@@ -209,6 +396,13 @@ document.addEventListener("DOMContentLoaded", function () {
     async function cargarMesas() {
         selectMesa.innerHTML = "";
         mesasDisponibles = [];
+
+        const optionDefault = document.createElement("option");
+        optionDefault.value = "";
+        optionDefault.textContent = "Seleccionar mesa";
+        optionDefault.disabled = true;
+        optionDefault.selected = true;
+        selectMesa.appendChild(optionDefault);
 
         try {
             const res = await fetch(API_MESAS);
@@ -405,6 +599,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    const camposEnTiempoReal = [
+        selectMesa, inputFecha, inputHora, inputNombre,
+        inputPersonas, inputTelefono, inputCodigo, inputObservaciones
+    ];
+    for (let i = 0; i < camposEnTiempoReal.length; i++) {
+        const campo = camposEnTiempoReal[i];
+        campo.addEventListener("input", function () {
+            validarFormularioReserva(true);
+        });
+        campo.addEventListener("change", function () {
+            validarFormularioReserva(true);
+        });
+    }
+
     btnBuscar.addEventListener("click", function () {
         if (buscarFecha.value) {
             inputFecha.value = buscarFecha.value;
@@ -413,6 +621,9 @@ document.addEventListener("DOMContentLoaded", function () {
             inputHora.value = buscarHora.value;
         }
         filtrarReservas();
+        if (!formulario.hidden) {
+            validarFormularioReserva(true);
+        }
     });
 
     btnLimpiar.addEventListener("click", function () {
@@ -443,28 +654,22 @@ document.addEventListener("DOMContentLoaded", function () {
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
 
-        const mesaId = Number(selectMesa.value);
-        const fechaReserva = inputFecha.value;
-        const horaReserva = inputHora.value;
-
-        if (!esHorarioAperturaValido(horaReserva)) {
-            alert("El horario elegido está fuera del horario de apertura del local (11:00 a 16:00 y 18:30 a 01:00).");
-            return;
-        }
-
-        if (hayConflictoReserva(mesaId, fechaReserva, horaReserva, idReservaEnEdicion)) {
-            alert("Ya existe una reserva para esa mesa en ese día y horario. Elegí otra mesa, fecha u hora.");
+        if (!validarFormularioReserva(true)) {
+            const primerInvalido = formulario.querySelector(".input-error");
+            if (primerInvalido) {
+                primerInvalido.focus();
+            }
             return;
         }
 
         const payload = {
-            mesa_id: mesaId,
+            mesa_id: Number(selectMesa.value),
             codigo_reserva: inputCodigo.value.trim(),
             nombre_cliente: inputNombre.value.trim(),
             cantidad_personas: Number(inputPersonas.value),
-            fecha_reserva: fechaReserva,
-            hora_reserva: horaReserva,
-            telefono_contacto: inputTelefono.value.trim(),
+            fecha_reserva: normalizarFecha(inputFecha.value),
+            hora_reserva: normalizarHora(inputHora.value),
+            telefono_contacto: Number(inputTelefono.value.trim()),
             observaciones_comentarios: inputObservaciones.value.trim() || null
         };
 
@@ -482,7 +687,8 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || `HTTP ${res.status}`);
             }
 
             if (!esEdicion) {
@@ -495,14 +701,14 @@ document.addEventListener("DOMContentLoaded", function () {
             cerrarFormulario();
             await cargarReservas();
         } catch (err) {
-            alert(
-                esEdicion
-                    ? "No se pudo actualizar la reserva en la base de datos."
-                    : "No se pudo guardar la reserva en la base de datos."
-            );
+            alert(err.message || (esEdicion
+                ? "No se pudo actualizar la reserva en la base de datos."
+                : "No se pudo guardar la reserva en la base de datos."));
         }
     });
 
+    inputFecha.min = "2020-01-01";
+    inputFecha.max = "2027-12-31";
     poblarSelectHorarios(buscarHora, true);
     poblarSelectHorarios(inputHora, false);
 

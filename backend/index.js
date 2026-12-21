@@ -23,10 +23,12 @@ function parseId(rawId) {
 
 function responderErrorDb(res, err) {
   if (err.code === "23505") {
-    const mensajeUnique =
-      err.constraint === "empleados_dni_key"
-        ? "Ya existe un empleado registrado con ese DNI"
-        : "Ya existe un registro con ese dato único";
+    let mensajeUnique = "Ya existe un registro con ese dato único";
+    if (err.constraint === "empleados_dni_key") {
+      mensajeUnique = "Ya existe un empleado registrado con ese DNI";
+    } else if (err.constraint === "reservas_codigo_reserva_key") {
+      mensajeUnique = "Ya existe una reserva registrada con ese código";
+    }
     return res.status(409).json({ error: mensajeUnique, detalle: err.detail });
   }
   if (err.code === "23514") {
@@ -326,6 +328,23 @@ registrarCrud(["/api/reservas"], {
         return { status: 400, mensaje: `La mesa admite hasta ${mesa.capacidad} personas` };
       }
     }
+
+    if (body.hora_reserva !== undefined) {
+      const matchHora = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(body.hora_reserva).trim());
+      if (!matchHora) {
+        return { status: 400, mensaje: "El formato de hora_reserva debe ser HH:MM" };
+      }
+      const minutos = Number(matchHora[1]) * 60 + Number(matchHora[2]);
+      const esMediodia = minutos >= 11 * 60 && minutos < 16 * 60;
+      const esNoche = minutos >= 18 * 60 + 30 || minutos < 1 * 60;
+      if (!esMediodia && !esNoche) {
+        return {
+          status: 400,
+          mensaje: "El horario de reserva debe estar entre 11:00–15:30 hs o 18:30–00:30 hs",
+        };
+      }
+    }
+
     return null;
   },
   selectAllSql: (req) => {
@@ -383,6 +402,17 @@ registrarCrud(["/api/resenias"], {
       const calif = Number(body.calificacion);
       if (!Number.isInteger(calif) || calif < 1 || calif > 10) {
         return { status: 400, mensaje: "La calificación debe ser un número entero entre 1 y 10" };
+      }
+      if (body.recomendada !== undefined) {
+        const esperada = calif >= 6;
+        if (Boolean(body.recomendada) !== esperada) {
+          return {
+            status: 400,
+            mensaje: esperada
+              ? "Si la calificación es 6 o más, 'recomendada' debe ser true"
+              : "Si la calificación es 5 o menos, 'recomendada' debe ser false",
+          };
+        }
       }
     }
     return null;
