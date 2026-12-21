@@ -162,18 +162,20 @@
 
                     <label for="turno-horario">Turno:</label>
                     <select id="turno-horario" name="turno" required>
+                        <option value="">Seleccionar turno...</option>
                         <option value="11:00|16:00">1° Turno: 11:00 a 16:00 hs</option>
                         <option value="18:30|01:00">2° Turno: 18:30 a 01:00 hs</option>
                     </select>
 
                     <label for="estado-turno">Estado:</label>
                     <select id="estado-turno" name="estado" required>
+                        <option value="">Elegir estado...</option>
                         <option value="true">Activo</option>
                         <option value="false">Expirado</option>
                     </select>
 
-                    <label for="cant-empleados-turno">Cantidad de Empleados:</label>
-                    <input type="number" id="cant-empleados-turno" name="cant_empleados" min="1" required>
+                    <label>Empleados Asignados:</label>
+                    <div id="selector-empleados-turno" class="lista-checks-empleados"></div>
 
                     <label for="observaciones-turno">Observaciones:</label>
                     <textarea id="observaciones-turno" name="observaciones"></textarea>
