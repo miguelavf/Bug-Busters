@@ -144,7 +144,7 @@ body {
 .panel-marco {
     background-color: whitesmoke;
     width: 100%;
-    max-width: 960px;
+    max-width: 1200px;
     margin: 32px auto 70px;
     padding: 28px;
     border-radius: 10px;
@@ -488,13 +488,13 @@ body {
 
 .tabla-contenedor {
     width: 100%;
-    overflow-x: auto;
+    overflow-x: visible;
 }
 
 .tabla-datos {
     width: 100%;
     border-collapse: collapse;
-    font-size: 15px;
+    font-size: 14px;
     text-align: left;
 }
 
@@ -502,13 +502,13 @@ body {
     background-color: var(--color-secondary);
     color: var(--color-primary);
     font-weight: 600;
-    padding: 11px 14px;
-    white-space: nowrap;
+    padding: 10px 10px;
+    white-space: normal;
 }
 
 .tabla-datos tbody td {
     color: #2b2b2b;
-    padding: 10px 14px;
+    padding: 9px 10px;
     border-bottom: 1px solid #e2e4ec;
     vertical-align: middle;
 }
@@ -528,6 +528,15 @@ body {
     white-space: nowrap;
 }
 
+.tabla-datos .fila-acciones {
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.tabla-datos tbody button.btn-azul {
+    background-color: var(--color-secondary);
+}
+
 .badge-activo,
 .badge-inactivo {
     display: inline-block;
@@ -543,9 +552,9 @@ body {
 #form-empleado,
 #form-turno {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px 14px;
-    align-items: end;
+    grid-template-columns: max-content 1fr max-content 1fr;
+    gap: 14px 16px;
+    align-items: center;
     background-color: whitesmoke;
     border-radius: 10px;
     padding: 20px;
@@ -554,10 +563,11 @@ body {
 
 #form-empleado label,
 #form-turno label {
-    display: block;
     font-weight: 600;
     color: var(--color-secondary);
-    margin-bottom: 4px;
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
 }
 
 #form-empleado input,
@@ -566,7 +576,7 @@ body {
 #form-turno select,
 #form-turno textarea {
     width: 100%;
-    padding: 8px;
+    padding: 8px 10px;
     border: 1px solid #d0d4df;
     border-radius: 6px;
     color: #2b2b2b;
@@ -626,4 +636,29 @@ body {
 .fila-acciones .btn-azul,
 .fila-acciones .btn-rojo {
     margin-top: 0;
+}
+
+/* Lista de empleados al agregar turnos */
+.lista-checks-empleados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    background: #fff;
+    border: 1px solid #d0d4df;
+    border-radius: 6px;
+    padding: 8px 10px;
+}
+
+.lista-checks-empleados label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lista-checks-empleados input[type="checkbox"] {
+    width: auto;
+    margin: 0;
 }

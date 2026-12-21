@@ -114,14 +114,14 @@ CREATE TABLE resenias (
 /* TABLA INTERMEDIA: EMPLEADOS_TURNOS (NO CUENTA COMO ENTIDAD) RELACION MUCHOS A MUCHOS (n-m) */
 CREATE TABLE empleados_turnos (
     id SERIAL PRIMARY KEY,
-    empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,                                                          /* Si se elimina el empleado, se elimina la asignacion del empleado del turno */
-    turno_id INT NOT NULL REFERENCES turnos(id) ON DELETE CASCADE,                                                                /* Si se elimina el turno, se elimina la asignacion del empleado del turno */
-    asistencia_empleado VARCHAR(100) NOT NULL CHECK (                                                                             /* El empleado estuvo presente, ausente o llegó tarde */
+    empleado_id INT NOT NULL REFERENCES empleados(id),                                                          
+    turno_id INT NOT NULL REFERENCES turnos(id),                                                                
+    asistencia_empleado VARCHAR(100) NOT NULL CHECK (                                                           /* El empleado estuvo presente, ausente o llegó tarde */
         lower(trim(asistencia_empleado)) IN ('presente', 'ausente', 'tarde')
     ),                     
-    horas_extras SMALLINT NOT NULL CHECK (horas_extras >= 0),                                                                     /* La cantidad de horas extras que trabajo el empleado en su turno */
-    feriados BOOLEAN NOT NULL,                                                                                                    /* TRUE si, a pesar del feriado, el empleado cubrio su turno o FALSE si no lo hizo */
-    UNIQUE (empleado_id, turno_id)                                                                                                /* Evito duplicar el mismo turno al mismo empleado */    
+    horas_extras SMALLINT NOT NULL CHECK (horas_extras >= 0),                                                   /* La cantidad de horas extras que trabajo el empleado en su turno */
+    feriados BOOLEAN NOT NULL,                                                                                  /* TRUE si, a pesar del feriado, el empleado cubrio su turno o FALSE si no lo hizo */
+    UNIQUE (empleado_id, turno_id)                                                                              /* Evito duplicar el mismo turno al mismo empleado */    
 );
 
 
@@ -185,12 +185,12 @@ VALUES
 
 INSERT INTO turnos (dia, horario_inicio, horario_final, activo, observaciones, cantidad_empleados)
 VALUES 
-    ('Miercoles', '19:00', '23:59', TRUE, NULL, 2),
-    ('Sabado', '17:00', '23:00', FALSE, 'Tuvo libre por feriado', 2),
-    ('Domingo', '18:00', '23:30', TRUE, NULL, 1),
-    ('Viernes', '20:00', '23:59', TRUE, 'Llego tarde por el trafico', 1),
-    ('Martes', '19:00', '23:59', TRUE, NULL, 2),
-    ('Jueves', '17:00', '23:00', TRUE, 'Llego tarde porque nacio su hijo', 2);
+    ('Miercoles', '11:00', '16:00', TRUE, NULL, 2),
+    ('Sabado', '18:30', '01:00', FALSE, 'Tuvo libre por feriado', 2),
+    ('Domingo', '18:30', '01:00', TRUE, NULL, 1),
+    ('Viernes', '18:30', '01:00', TRUE, 'Llego tarde por el trafico', 1),
+    ('Martes', '18:30', '01:00', TRUE, NULL, 2),
+    ('Jueves', '11:00', '16:00', TRUE, 'Llego tarde porque nacio su hijo', 2);
 
 INSERT INTO resenias (menu_id, nombre_cliente, calificacion, comentario, fecha, recomendada)
 VALUES 
@@ -201,9 +201,13 @@ VALUES
 
 INSERT INTO empleados_turnos (empleado_id, turno_id, asistencia_empleado, horas_extras, feriados)
 VALUES 
-    (2, 2, 'Ausente', 0, TRUE),
     (3, 1, 'Presente', 2, FALSE),
-    (4, 6, 'Tarde', 0, FALSE),
-    (1, 5, 'Presente', 3, FALSE),
+    (1, 1, 'Presente', 0, FALSE),
+    (2, 2, 'Ausente', 0, TRUE),
+    (5, 2, 'Presente', 0, TRUE),
+    (5, 3, 'Presente', 1, FALSE),
     (6, 4, 'Tarde', 0, FALSE),
-    (5, 3, 'Presente', 1, FALSE);
+    (1, 5, 'Presente', 3, FALSE),
+    (4, 5, 'Presente', 0, FALSE),
+    (4, 6, 'Tarde', 0, FALSE),
+    (6, 6, 'Presente', 0, FALSE);
