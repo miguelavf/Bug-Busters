@@ -1,26 +1,14 @@
 const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
-// Se extrae del pool la función que crea las tablas y datos cuando la base está vacía.
 const inicializarEsquema = pool.inicializarEsquema;
 
-// express() crea la aplicación servidor.
 const app = express();
-
-// Puerto donde escucha el backend: en desarrollo usamos 3000.
-// Además frontend/menu.js apunta a http://localhost:3000/api/comidas.
 const port = Number(process.env.PORT) || 3000;
 
-
-// --- MIDDLEWARES ---
-
-// cors() permite que el navegador acepte respuestas cuando el front se abre desde otro puerto (ej. Live Server).
 app.use(cors());
-
-// express.json() lee el body de las requests (POST, PUT, PATCH) cuando viene en formato JSON y lo guarda como objeto JavaScript en req.body.
 app.use(express.json());
 
-// Si el cliente manda un JSON mal escrito, respondemos 400 Bad Request en lugar de 500.
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({ error: "El JSON enviado en el body no es válido" });
@@ -28,18 +16,13 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-// --- FUNCIONES AUXILIARES ---
-
-// Valida que el :id de la URL sea un número entero positivo antes de consultar PostgreSQL.
 function parseId(rawId) {
   const num = Number(rawId);
   return /^\d+$/.test(String(rawId)) && Number.isInteger(num) && num > 0 ? num : null;
 }
 
-// Traduce errores de PostgreSQL a status codes HTTP honestos.
 function responderErrorDb(res, err) {
   if (err.code === "23505") {
-    // 23505 = violación de UNIQUE (ej. DNI repetido, código de reserva duplicado).
     const mensajeUnique =
       err.constraint === "empleados_dni_key"
         ? "Ya existe un empleado registrado con ese DNI"
@@ -47,31 +30,28 @@ function responderErrorDb(res, err) {
     return res.status(409).json({ error: mensajeUnique, detalle: err.detail });
   }
   if (err.code === "23514") {
-    // 23514 = violación de CHECK constraint definido en init.sql.
     return res.status(400).json({
       error: "Algún dato no cumple con las reglas de validación de la base de datos",
       detalle: err.constraint || err.detail,
     });
   }
   if (err.code === "23503") {
-    // 23503 = violación de FOREIGN KEY (ej. menu_id o mesa_id no existe).
     return res.status(400).json({ error: "El registro relacionado (FK) no existe", detalle: err.detail });
   }
   if (err.code === "23502" || err.code === "22P02" || err.code === "22007") {
-    // NOT NULL o formato inválido (ej. texto donde va un número o fecha).
     return res.status(400).json({ error: "Faltan datos o tienen formato inválido", detalle: err.message });
   }
   console.error("Error de base de datos:", err);
   return res.status(500).json({ error: "Error interno al consultar la base de datos" });
 }
 
-// Adapta las filas de la tabla "menu" para que el frontend (menu.js) reciba "imagen_url_comida" apuntando al servidor y "precio" como número.
 function formatearPlato(row, req) {
   const host = req.get("host");
-  const imagen =
-    row.imagen_url && row.imagen_url.startsWith("/") && host
-      ? `${req.protocol}://${host}${row.imagen_url}`
-      : row.imagen_url;
+  let imagen = row.imagen_url || null;
+  if (imagen && !/^https?:\/\//i.test(imagen)) {
+    const rutaRelativa = imagen.startsWith("/") ? imagen : `/${imagen}`;
+    imagen = host ? `${req.protocol}://${host}${rutaRelativa}` : rutaRelativa;
+  }
   return {
     ...row,
     precio: Number(row.precio),
@@ -79,21 +59,23 @@ function formatearPlato(row, req) {
   };
 }
 
-/**
- * Registra automáticamente las rutas REST (GET, POST, PUT, PATCH, DELETE) para una tabla.
- * En REST , la URL nombra el recurso (sustantivo en plural) y el método HTTP indica la acción:
- * - GET    /recurso      -> listar todos
- * - GET    /recurso/:id  -> obtener uno
- * - POST   /recurso      -> crear (devuelve 201 Created)
- * - PUT    /recurso/:id  -> reemplazar completo (devuelve 200 OK)
- * - PATCH  /recurso/:id  -> modificar algunos campos (devuelve 200 OK)
- * - DELETE /recurso/:id  -> eliminar (devuelve 200 OK)
- */
-function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], selectAllSql, orderBy = "id ASC", mapRow, prepararBody, validar }) {
+function registrarCrud(
+  paths,
+  {
+    tabla,
+    camposRequeridos,
+    camposOpcionales = [],
+    selectAllSql,
+    selectOneSql,
+    orderBy = "id ASC",
+    mapRow,
+    prepararBody,
+    validar,
+  }
+) {
   const todosLosCampos = [...camposRequeridos, ...camposOpcionales];
 
   paths.forEach((basePath) => {
-    // 1. GET /api/recurso -> Pedir todos los registros (con filtros opcionales por query string)
     app.get(basePath, async (req, res) => {
       try {
         const result = selectAllSql
@@ -106,13 +88,14 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 2. GET /api/recurso/:id -> Pedir un registro puntual por ID
     app.get(`${basePath}/:id`, async (req, res) => {
       const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ error: "El ID debe ser un entero positivo" });
 
       try {
-        const result = await pool.query(`SELECT * FROM ${tabla} WHERE id = $1`, [id]);
+        const result = selectOneSql
+          ? await selectOneSql(id, req)
+          : await pool.query(`SELECT * FROM ${tabla} WHERE id = $1`, [id]);
         if (result.rows.length === 0) return res.status(404).json({ error: "Registro no encontrado" });
         const fila = mapRow ? mapRow(result.rows[0], req) : result.rows[0];
         return res.status(200).json(fila);
@@ -121,7 +104,6 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 3. POST /api/recurso -> Crear un registro nuevo en la base de datos (201 Created)
     app.post(basePath, async (req, res) => {
       try {
         const body = prepararBody ? prepararBody({ ...req.body }, true) : { ...req.body };
@@ -151,7 +133,6 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 4. PUT /api/recurso/:id -> Reemplazar un registro completo
     app.put(`${basePath}/:id`, async (req, res) => {
       const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ error: "El ID debe ser un entero positivo" });
@@ -184,7 +165,6 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 5. PATCH /api/recurso/:id -> Modificar solo los campos enviados en el body
     app.patch(`${basePath}/:id`, async (req, res) => {
       const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ error: "El ID debe ser un entero positivo" });
@@ -216,7 +196,6 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
       }
     });
 
-    // 6. DELETE /api/recurso/:id -> Eliminar un registro
     app.delete(`${basePath}/:id`, async (req, res) => {
       const id = parseId(req.params.id);
       if (!id) return res.status(400).json({ error: "El ID debe ser un entero positivo" });
@@ -233,15 +212,30 @@ function registrarCrud(paths, { tabla, camposRequeridos, camposOpcionales = [], 
   });
 }
 
-// --- ENDPOINT DE SALUD (verifica si responde PostgreSQL) ---
+const MENU_CON_RECETA_SQL = `
+  SELECT
+    m.*,
+    r.id AS receta_id,
+    r.tiempo_preparacion AS receta_tiempo_preparacion,
+    r.ingredientes AS receta_ingredientes,
+    r.cantidad_porciones AS receta_cantidad_porciones,
+    r.pasos_elaboracion AS receta_pasos_elaboracion,
+    r.autor_nombre AS receta_autor_nombre
+  FROM menu m
+  LEFT JOIN LATERAL (
+    SELECT *
+    FROM recetas
+    WHERE menu_id = m.id
+    ORDER BY id ASC
+    LIMIT 1
+  ) r ON true
+`;
+
 app.get("/api/health", async (req, res) => {
   try {
-    // Confirma que PostgreSQL acepta consultas.
     await pool.query("SELECT 1");
-    // Comprueba por separado si el esquema necesario ya fue creado.
     const esquema = await pool.query("SELECT to_regclass('public.menu') AS tabla");
     if (!esquema.rows[0].tabla) {
-      // 503 indica que el servicio funciona, pero todavía no tiene la estructura requerida.
       return res.status(503).json({ status: "error", database: "schema_missing" });
     }
     return res.status(200).json({ status: "ok", database: "connected" });
@@ -250,13 +244,21 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-// --- REGISTRO DE TODAS LAS TABLAS DE Base-de-datos/init.sql ---
-
-// 1. MENU (montado en /api/menu y /api/comidas para compatibilidad directa con frontend/menu.js)
 registrarCrud(["/api/menu", "/api/comidas"], {
   tabla: "menu",
-  camposRequeridos: ["nombre", "precio", "categoria", "descripcion", "tiempo_espera", "plato_para", "imagen_url", "disponible"],
+  camposRequeridos: [
+    "nombre",
+    "precio",
+    "categoria",
+    "descripcion",
+    "tiempo_espera",
+    "plato_para",
+    "imagen_url",
+    "disponible",
+  ],
   mapRow: formatearPlato,
+  selectAllSql: () => pool.query(`${MENU_CON_RECETA_SQL} ORDER BY m.id ASC`),
+  selectOneSql: (id) => pool.query(`${MENU_CON_RECETA_SQL} WHERE m.id = $1`, [id]),
   prepararBody: (body) => {
     if (body.imagen_url === undefined && body.imagen_url_comida !== undefined) {
       body.imagen_url = body.imagen_url_comida;
@@ -265,14 +267,18 @@ registrarCrud(["/api/menu", "/api/comidas"], {
   },
 });
 
-// 2. RECETAS
 registrarCrud(["/api/recetas"], {
   tabla: "recetas",
-  camposRequeridos: ["menu_id", "tiempo_preparacion", "ingredientes", "cantidad_porciones", "pasos_elaboracion"],
+  camposRequeridos: [
+    "menu_id",
+    "tiempo_preparacion",
+    "ingredientes",
+    "cantidad_porciones",
+    "pasos_elaboracion",
+  ],
   camposOpcionales: ["autor_nombre"],
 });
 
-// 3. MESAS (ordenadas por número de mesa)
 registrarCrud(["/api/mesas"], {
   tabla: "mesas",
   camposRequeridos: ["numero", "capacidad", "estado", "sector", "en_servicio", "es_vip"],
@@ -280,13 +286,19 @@ registrarCrud(["/api/mesas"], {
   orderBy: "numero ASC",
 });
 
-// 4. RESERVAS (incluye datos de la mesa por JOIN, filtro ?codigo=..., y reglas de capacidad / servicio)
 registrarCrud(["/api/reservas"], {
   tabla: "reservas",
-  camposRequeridos: ["mesa_id", "codigo_reserva", "nombre_cliente", "cantidad_personas", "fecha_reserva", "hora_reserva", "telefono_contacto"],
+  camposRequeridos: [
+    "mesa_id",
+    "codigo_reserva",
+    "nombre_cliente",
+    "cantidad_personas",
+    "fecha_reserva",
+    "hora_reserva",
+    "telefono_contacto",
+  ],
   camposOpcionales: ["observaciones_comentarios"],
   prepararBody: (body, esCreacion) => {
-    // Si crean una reserva desde el formulario sin código, generamos uno único automáticamente.
     if (esCreacion && !body.codigo_reserva) {
       const anio = body.fecha_reserva ? String(body.fecha_reserva).slice(0, 4) : new Date().getFullYear();
       const random = Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -337,20 +349,25 @@ registrarCrud(["/api/reservas"], {
   },
 });
 
-// 5. EMPLEADOS
 registrarCrud(["/api/empleados"], {
   tabla: "empleados",
-  camposRequeridos: ["nombre", "dni", "telefono", "rol", "sueldo_mensual", "anio_ingreso", "cantidad_faltas"],
+  camposRequeridos: [
+    "nombre",
+    "dni",
+    "telefono",
+    "rol",
+    "sueldo_mensual",
+    "anio_ingreso",
+    "cantidad_faltas",
+  ],
 });
 
-// 6. TURNOS
 registrarCrud(["/api/turnos"], {
   tabla: "turnos",
   camposRequeridos: ["dia", "horario_inicio", "horario_final", "activo", "cantidad_empleados"],
   camposOpcionales: ["observaciones"],
 });
 
-// 7. RESEÑAS (incluye nombre del plato por JOIN, filtro ?menu_id=... y validación de calificación 1..10)
 registrarCrud(["/api/resenias"], {
   tabla: "resenias",
   camposRequeridos: ["menu_id", "nombre_cliente", "calificacion", "fecha", "recomendada"],
@@ -391,28 +408,49 @@ registrarCrud(["/api/resenias"], {
   },
 });
 
-// 8. EMPLEADOS_TURNOS (tabla intermedia N-M)
 registrarCrud(["/api/empleados-turnos"], {
   tabla: "empleados_turnos",
   camposRequeridos: ["empleado_id", "turno_id", "asistencia_empleado", "horas_extras", "feriados"],
 });
 
-// Si piden una ruta /api que no existe, respondemos 404 Not Found.
+app.get("/api/asignaciones-turnos", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         et.id,
+         et.empleado_id,
+         e.nombre AS empleado_nombre,
+         e.rol AS empleado_rol,
+         et.turno_id,
+         t.dia AS turno_dia,
+         t.horario_inicio,
+         t.horario_final,
+         t.cantidad_empleados,
+         et.asistencia_empleado,
+         et.horas_extras,
+         et.feriados
+       FROM empleados_turnos et
+       JOIN empleados e ON e.id = et.empleado_id
+       JOIN turnos t ON t.id = et.turno_id
+       ORDER BY t.id ASC, e.nombre ASC`
+    );
+    return res.status(200).json(result.rows);
+  } catch (err) {
+    return responderErrorDb(res, err);
+  }
+});
+
 app.use("/api", (req, res) => {
   res.status(404).json({ error: `Ruta no encontrada: ${req.method} ${req.originalUrl}` });
 });
 
-// Inicializamos el esquema antes de aceptar requests y enlazamos el puerto en todas las interfaces del contenedor.
 async function iniciarServidor() {
-  // Si init.sql falla o no puede alcanzarse PostgreSQL, no se abre el servidor.
   await inicializarEsquema();
-  // "0.0.0.0" permite que Docker publique la API fuera del contenedor.
   app.listen(port, "0.0.0.0", () => {
     console.log(`Servidor corriendo en http://localhost:${port}`);
   });
 }
 
-// El error se registra y el proceso termina si no fue posible preparar o iniciar el backend.
 iniciarServidor().catch((err) => {
   console.error("No se pudo iniciar el backend:", err);
   process.exit(1);

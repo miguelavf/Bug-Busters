@@ -86,7 +86,7 @@
             </div>
 
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
-                <h2>Agregar Empleado</h2>
+                <h2 id="titulo-form-empleado">Agregar Empleado</h2>
                 <form id="form-empleado" novalidate>
                     <label for="nombre-empleado">Nombre:</label>
                     <input type="text" id="nombre-empleado" name="nombre" required>
@@ -107,18 +107,22 @@
                     </select>
 
                     <label for="sueldo-empleado">Sueldo Mensual:</label>
-                    <input type="number" id="sueldo-empleado" name="sueldo_mensual" min="1" required>
+                    <input type="text" id="sueldo-empleado" name="sueldo_mensual" inputmode="numeric" autocomplete="off" required>
 
                     <label for="anio-ingreso-empleado">Año de Ingreso:</label>
-                    <input type="number" id="anio-ingreso-empleado" name="anio_ingreso" min="1" required>
+                    <input type="text" id="anio-ingreso-empleado" name="anio_ingreso" inputmode="numeric" autocomplete="off" required>
 
                     <label for="faltas-empleado">Faltas:</label>
-                    <input type="number" id="faltas-empleado" name="faltas" min="0" required>
+                    <input type="text" id="faltas-empleado" name="faltas" inputmode="numeric" autocomplete="off" required>
 
-                    <button type="submit" class="btn-rojo">Agregar Empleado</button>
+                    <div class="fila-acciones" style="grid-column: 1 / -1;">
+                        <button type="submit" id="btn-submit-empleado" class="btn-rojo">Agregar Empleado</button>
+                        <button type="button" id="btn-cancelar-empleado" class="btn-outline" style="display: none;">Cancelar edición</button>
+                    </div>
                     <div id="error-empleado" class="mensaje-error-form"></div>
                 </form>
             </div>
+
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Tabla de Empleados</h2>
                 <div class="tabla-contenedor">
@@ -142,16 +146,25 @@
             </div>
 
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
-                <h2>Agregar Turno</h2>
+                <h2 id="titulo-form-turno">Agregar Turno</h2>
                 <form id="form-turno" novalidate>
                     <label for="dia-turno">Día:</label>
-                    <input type="text" id="dia-turno" name="dia" required>
+                    <select id="dia-turno" name="dia" required>
+                        <option value="">Seleccionar día...</option>
+                        <option value="Lunes">Lunes</option>
+                        <option value="Martes">Martes</option>
+                        <option value="Miércoles">Miércoles</option>
+                        <option value="Jueves">Jueves</option>
+                        <option value="Viernes">Viernes</option>
+                        <option value="Sábado">Sábado</option>
+                        <option value="Domingo">Domingo</option>
+                    </select>
 
-                    <label for="horario-inicio-turno">Horario Inicio:</label>
-                    <input type="time" id="horario-inicio-turno" name="horario_inicio" required>
-
-                    <label for="horario-final-turno">Horario Final:</label>
-                    <input type="time" id="horario-final-turno" name="horario_final" required>
+                    <label for="turno-horario">Turno:</label>
+                    <select id="turno-horario" name="turno" required>
+                        <option value="11:00|16:00">1° Turno: 11:00 a 16:00 hs</option>
+                        <option value="18:30|01:00">2° Turno: 18:30 a 01:00 hs</option>
+                    </select>
 
                     <label for="estado-turno">Estado:</label>
                     <select id="estado-turno" name="estado" required>
@@ -165,7 +178,10 @@
                     <label for="observaciones-turno">Observaciones:</label>
                     <textarea id="observaciones-turno" name="observaciones"></textarea>
 
-                    <button type="submit" class="btn-rojo">Agregar Turno</button>
+                    <div class="fila-acciones" style="grid-column: 1 / -1;">
+                        <button type="submit" id="btn-submit-turno" class="btn-rojo">Agregar Turno</button>
+                        <button type="button" id="btn-cancelar-turno" class="btn-outline" style="display: none;">Cancelar edición</button>
+                    </div>
                     <div id="error-turno" class="mensaje-error-form"></div>
                 </form>
             </div>
@@ -182,6 +198,7 @@
                                 <th>Horario Final</th>
                                 <th>Estado</th>
                                 <th>Cant. Empleados</th>
+                                <th>Empleados Asignados</th>
                                 <th>Observaciones</th>
                                 <th>Acciones</th>
                             </tr>

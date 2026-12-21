@@ -11,12 +11,36 @@ const btnIrPanel = document.getElementById("btn-ir-panel");
 const seccionTablas = document.getElementById("seccion-tablas-personal");
 const btnOcultarPanel = document.getElementById("btn-ocultar-panel");
 
+// Turnos oficiales según el footer del restaurante
+const TURNOS_VALIDOS = new Set(["11:00|16:00", "18:30|01:00"]);
+
+// Mapa canónico de días de la semana para el <select>
+const DIAS_SEMANA_CANONICOS = new Map([
+    ["lunes", "Lunes"],
+    ["martes", "Martes"],
+    ["miercoles", "Miércoles"],
+    ["miércoles", "Miércoles"],
+    ["jueves", "Jueves"],
+    ["viernes", "Viernes"],
+    ["sabado", "Sábado"],
+    ["sábado", "Sábado"],
+    ["domingo", "Domingo"],
+]);
+
 // Bandera en memoria: solo pasa a true al acertar la clave en la sesión actual
 let claveValidada = false;
+
+// Cachés e IDs en edición (null = modo alta / POST, número = modo actualización / PUT)
+let empleadosCache = [];
+let turnosCache = [];
+let idEmpleadoEnEdicion = null;
+let idTurnoEnEdicion = null;
 
 // Restablece el formulario y oculta tanto el botón de acceso al panel como las tablas
 function resetearEstadoAcceso() {
     claveValidada = false;
+    cancelarEdicionEmpleado();
+    cancelarEdicionTurno();
     if (inputClave) {
         inputClave.value = "";
     }
@@ -51,114 +75,240 @@ function verificarPalabraClave() {
     }
 }
 
-// Consulta /api/empleados, formatea el sueldo mensual en formato argentino con dos decimales
-// y completa el tbody; si no hay registros o falla la petición, muestra un mensaje en toda la fila
-async function cargarEmpleados() {
-    const tbody = document.getElementById("tbody-empleados");
-    try {
-        tbody.innerHTML = '<tr><td colspan="8">Cargando empleados...</td></tr>';
-        const res = await fetch(`${API_BASE_URL}/empleados`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const empleados = await res.json();
+function normalizarHora(valor) {
+    return String(valor || "").slice(0, 5);
+}
 
-        if (!empleados.length) {
-            tbody.innerHTML = '<tr><td colspan="8">No hay empleados registrados.</td></tr>';
-            return;
+function normalizarDia(valor) {
+    const clave = String(valor || "").trim().toLowerCase();
+    return DIAS_SEMANA_CANONICOS.get(clave) || "";
+}
+
+// Arma la lista de empleados para cada turno respetando cantidad_empleados.
+// Primero toma los registros reales de empleados_turnos; si hay menos que el cupo
+// indicado en turno.cantidad_empleados, completa los faltantes rotando el resto de empleados.
+function calcularEmpleadosPorTurno(empleados, turnos, asignacionesDb = []) {
+    const empleadosPorId = new Map();
+    empleados.forEach((emp) => {
+        empleadosPorId.set(Number(emp.id), emp);
+    });
+
+    const realesPorTurno = new Map();
+    asignacionesDb.forEach((rel) => {
+        const empId = Number(rel.empleado_id);
+        const turnoId = Number(rel.turno_id);
+        const emp = empleadosPorId.get(empId);
+
+        if (emp) {
+            if (!realesPorTurno.has(turnoId)) {
+                realesPorTurno.set(turnoId, []);
+            }
+            const lista = realesPorTurno.get(turnoId);
+            if (!lista.some((x) => Number(x.id) === empId)) {
+                lista.push(emp);
+            }
+        }
+    });
+
+    const empleadosPorTurno = new Map();
+    let cursor = 0;
+
+    turnos.forEach((turno) => {
+        const turnoId = Number(turno.id);
+        const cupo = Math.max(0, Number(turno.cantidad_empleados) || 0);
+        const reales = realesPorTurno.get(turnoId) || [];
+
+        const elegidosIds = new Set(reales.map((e) => Number(e.id)));
+        const nombres = reales.map((e) => e.nombre);
+
+        const objetivo = Math.min(cupo, empleados.length);
+        let intentos = 0;
+        while (nombres.length < objetivo && intentos < empleados.length) {
+            const candidato = empleados[(cursor + intentos) % empleados.length];
+            const candidatoId = Number(candidato.id);
+            if (!elegidosIds.has(candidatoId)) {
+                elegidosIds.add(candidatoId);
+                nombres.push(candidato.nombre);
+            }
+            intentos += 1;
+        }
+        if (empleados.length > 0 && objetivo > 0) {
+            cursor = (cursor + objetivo) % empleados.length;
         }
 
-        tbody.replaceChildren();
-        empleados.forEach((emp) => {
-            const fila = document.createElement("tr");
-            const valores = [
-                emp.id,
-                emp.nombre,
-                emp.dni,
-                emp.telefono,
-                emp.rol,
-                `$${Number(emp.sueldo_mensual).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`,
-                emp.anio_ingreso,
-                emp.cantidad_faltas,
-            ];
-
-            valores.forEach((valor) => {
-                const celda = document.createElement("td");
-                celda.textContent = valor ?? "-";
-                fila.appendChild(celda);
-            });
-            const celdaEliminar = document.createElement("td");
-            celdaEliminar.innerHTML = '<button type="button" onclick="eliminarEmpleado(this)">Eliminar</button>';
-            fila.appendChild(celdaEliminar);
-            tbody.appendChild(fila);
+        empleadosPorTurno.set(turnoId, {
+            nombres,
+            cupo,
+            faltan: Math.max(0, cupo - nombres.length),
         });
+    });
+
+    return empleadosPorTurno;
+}
+
+// Renderiza la tabla de empleados con botones Editar y Eliminar
+function renderizarTablaEmpleados(empleados) {
+    const tbody = document.getElementById("tbody-empleados");
+    if (!empleados.length) {
+        tbody.innerHTML = '<tr><td colspan="9">No hay empleados registrados.</td></tr>';
+        return;
+    }
+
+    tbody.replaceChildren();
+    empleados.forEach((emp) => {
+        const fila = document.createElement("tr");
+        const valores = [
+            emp.id,
+            emp.nombre,
+            emp.dni,
+            emp.telefono,
+            emp.rol,
+            `$${Number(emp.sueldo_mensual).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`,
+            emp.anio_ingreso,
+            emp.cantidad_faltas,
+        ];
+
+        valores.forEach((valor) => {
+            const celda = document.createElement("td");
+            celda.textContent = valor ?? "-";
+            fila.appendChild(celda);
+        });
+
+        const celdaAcciones = document.createElement("td");
+        const acciones = document.createElement("div");
+        acciones.className = "fila-acciones";
+
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn-azul";
+        btnEditar.textContent = "Editar";
+        btnEditar.addEventListener("click", () => iniciarEdicionEmpleado(emp.id));
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.type = "button";
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.addEventListener("click", () => eliminarEmpleadoPorId(emp.id));
+
+        acciones.append(btnEditar, btnEliminar);
+        celdaAcciones.appendChild(acciones);
+        fila.appendChild(celdaAcciones);
+        tbody.appendChild(fila);
+    });
+}
+
+// Renderiza la tabla de turnos mostrando los nombres correspondientes al cupo y botones Editar/Eliminar
+function renderizarTablaTurnos(turnos, empleadosPorTurno) {
+    const tbody = document.getElementById("tbody-turnos");
+    if (!turnos.length) {
+        tbody.innerHTML = '<tr><td colspan="9">No hay turnos registrados.</td></tr>';
+        return;
+    }
+
+    tbody.replaceChildren();
+    turnos.forEach((turno) => {
+        const fila = document.createElement("tr");
+        const estado = document.createElement("span");
+        estado.className = turno.activo ? "badge-activo" : "badge-inactivo";
+        estado.textContent = turno.activo ? "Activo" : "Expirado";
+
+        const info = empleadosPorTurno.get(Number(turno.id));
+        let textoAsignados = "Sin asignar";
+        if (info && info.nombres.length > 0) {
+            const lista = info.nombres.join(", ");
+            textoAsignados =
+                info.faltan > 0
+                    ? `${lista} (faltan ${info.faltan} para cupo ${info.cupo})`
+                    : lista;
+        }
+
+        const valores = [
+            turno.id,
+            turno.dia,
+            normalizarHora(turno.horario_inicio),
+            normalizarHora(turno.horario_final),
+            estado,
+            turno.cantidad_empleados,
+            textoAsignados,
+            turno.observaciones || "-",
+        ];
+
+        valores.forEach((valor) => {
+            const celda = document.createElement("td");
+            if (valor instanceof Node) {
+                celda.appendChild(valor);
+            } else {
+                celda.textContent = valor ?? "-";
+            }
+            fila.appendChild(celda);
+        });
+
+        const celdaAcciones = document.createElement("td");
+        const acciones = document.createElement("div");
+        acciones.className = "fila-acciones";
+
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn-azul";
+        btnEditar.textContent = "Editar";
+        btnEditar.addEventListener("click", () => iniciarEdicionTurno(turno.id));
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.type = "button";
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.addEventListener("click", () => eliminarTurnoPorId(turno.id));
+
+        acciones.append(btnEditar, btnEliminar);
+        celdaAcciones.appendChild(acciones);
+        fila.appendChild(celdaAcciones);
+        tbody.appendChild(fila);
+    });
+}
+
+async function cargarPersonalYTurnos() {
+    const tbodyEmp = document.getElementById("tbody-empleados");
+    const tbodyTur = document.getElementById("tbody-turnos");
+    tbodyEmp.innerHTML = '<tr><td colspan="9">Cargando empleados...</td></tr>';
+    tbodyTur.innerHTML = '<tr><td colspan="9">Cargando turnos...</td></tr>';
+
+    try {
+        const [resEmp, resTur, resRel] = await Promise.all([
+            fetch(`${API_BASE_URL}/empleados`),
+            fetch(`${API_BASE_URL}/turnos`),
+            fetch(`${API_BASE_URL}/empleados-turnos`),
+        ]);
+        if (!resEmp.ok) throw new Error(`Empleados HTTP ${resEmp.status}`);
+        if (!resTur.ok) throw new Error(`Turnos HTTP ${resTur.status}`);
+
+        empleadosCache = await resEmp.json();
+        turnosCache = await resTur.json();
+        const asignaciones = resRel.ok ? await resRel.json() : [];
+
+        const empleadosPorTurno = calcularEmpleadosPorTurno(empleadosCache, turnosCache, asignaciones);
+        renderizarTablaEmpleados(empleadosCache);
+        renderizarTablaTurnos(turnosCache, empleadosPorTurno);
     } catch (err) {
-        console.error("Error al cargar empleados:", err);
-        tbody.innerHTML = '<tr><td colspan="8">No se pudieron cargar los empleados.</td></tr>';
+        console.error("Error al cargar empleados/turnos:", err);
+        tbodyEmp.innerHTML = '<tr><td colspan="9">No se pudieron cargar los empleados.</td></tr>';
+        tbodyTur.innerHTML = '<tr><td colspan="9">No se pudieron cargar los turnos.</td></tr>';
     }
 }
 
-// Consulta /api/turnos, traduce el booleano activo a etiqueta de estado y rellena el tbody
+async function cargarEmpleados() {
+    await cargarPersonalYTurnos();
+}
+
 async function cargarTurnos() {
-    const tbody = document.getElementById("tbody-turnos");
-    try {
-        tbody.innerHTML = '<tr><td colspan="7">Cargando turnos...</td></tr>';
-        const res = await fetch(`${API_BASE_URL}/turnos`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const turnos = await res.json();
-
-        if (!turnos.length) {
-            tbody.innerHTML = '<tr><td colspan="7">No hay turnos registrados.</td></tr>';
-            return;
-        }
-
-        tbody.replaceChildren();
-        turnos.forEach((turno) => {
-            const fila = document.createElement("tr");
-            const estado = document.createElement("span");
-            estado.className = turno.activo ? "badge-activo" : "badge-inactivo";
-            estado.textContent = turno.activo ? "Activo" : "Expirado";
-
-            const valores = [
-                turno.id,
-                turno.dia,
-                turno.horario_inicio,
-                turno.horario_final,
-                estado,
-                turno.cantidad_empleados,
-                turno.observaciones || "-",
-            ];
-
-            valores.forEach((valor) => {
-                const celda = document.createElement("td");
-                if (valor instanceof Node) {
-                    celda.appendChild(valor);
-                } else {
-                    celda.textContent = valor ?? "-";
-                }
-                fila.appendChild(celda);
-            });
-            const celdaAccion = document.createElement("td");
-            celdaAccion.innerHTML = '<button type="button" onclick="eliminarTurno(this)">Eliminar</button>';
-            fila.appendChild(celdaAccion);
-            console.log("Fila de turno creada:", fila);
-            tbody.appendChild(fila);
-        });
-    } catch (err) {
-        console.error("Error al cargar turnos:", err);
-        tbody.innerHTML = '<tr><td colspan="7">No se pudieron cargar los turnos.</td></tr>';
-    }
+    await cargarPersonalYTurnos();
 }
 
 btnValidar.addEventListener("click", verificarPalabraClave);
 
-// Permite enviar la validación con Enter sin tener un <form> tradicional
 inputClave.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
         verificarPalabraClave();
     }
 });
 
-// Vuelve a chequear la bandera y el input antes de mostrar el panel, pedir ambas tablas
-// y hacer scroll suave hasta la sección
 btnIrPanel.addEventListener("click", () => {
     if (!claveValidada || inputClave.value.trim() !== PALABRA_CLAVE) {
         verificarPalabraClave();
@@ -166,8 +316,7 @@ btnIrPanel.addEventListener("click", () => {
     }
 
     seccionTablas.style.display = "block";
-    cargarEmpleados();
-    cargarTurnos();
+    cargarPersonalYTurnos();
     seccionTablas.scrollIntoView({ behavior: "smooth" });
 });
 
@@ -175,23 +324,63 @@ btnOcultarPanel.addEventListener("click", () => {
     resetearEstadoAcceso();
 });
 
-// pageshow cubre también cuando el usuario vuelve atrás/adelante usando el caché del navegador
 window.addEventListener("DOMContentLoaded", resetearEstadoAcceso);
 window.addEventListener("pageshow", resetearEstadoAcceso);
 
-// Referencias al formulario de empleados y al párrafo donde se muestran sus errores
+// --- EMPLEADOS (ALTA + EDICIÓN PUT + BAJA) ---
 const formEmpleado = document.getElementById("form-empleado");
 const errorEmpleado = document.getElementById("error-empleado");
+const tituloFormEmpleado = document.getElementById("titulo-form-empleado");
+const btnSubmitEmpleado = document.getElementById("btn-submit-empleado");
+const btnCancelarEmpleado = document.getElementById("btn-cancelar-empleado");
 
-// Evalúa todos los campos del empleado a la vez, marca cada input en verde o rojo
-// y devuelve el detalle completo de cuáles están bien y cuáles mal
+function cancelarEdicionEmpleado() {
+    idEmpleadoEnEdicion = null;
+    formEmpleado.reset();
+    Array.from(formEmpleado.elements).forEach((el) => {
+        el.classList?.remove("input-ok", "input-error");
+    });
+    errorEmpleado.replaceChildren();
+    if (tituloFormEmpleado) tituloFormEmpleado.textContent = "Agregar Empleado";
+    if (btnSubmitEmpleado) btnSubmitEmpleado.textContent = "Agregar Empleado";
+    if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "none";
+}
+
+function iniciarEdicionEmpleado(id) {
+    const emp = empleadosCache.find((item) => Number(item.id) === Number(id));
+    if (!emp) return;
+
+    idEmpleadoEnEdicion = Number(emp.id);
+    formEmpleado.elements["nombre"].value = emp.nombre || "";
+    formEmpleado.elements["dni"].value = emp.dni ?? "";
+    formEmpleado.elements["telefono"].value = emp.telefono ?? "";
+    formEmpleado.elements["rol"].value = emp.rol || "";
+    formEmpleado.elements["sueldo_mensual"].value = emp.sueldo_mensual ?? "";
+    formEmpleado.elements["anio_ingreso"].value = emp.anio_ingreso ?? "";
+    formEmpleado.elements["faltas"].value = emp.cantidad_faltas ?? 0;
+
+    Array.from(formEmpleado.elements).forEach((el) => {
+        el.classList?.remove("input-ok", "input-error");
+    });
+    errorEmpleado.replaceChildren();
+    if (tituloFormEmpleado) tituloFormEmpleado.textContent = `Editar Empleado #${emp.id}`;
+    if (btnSubmitEmpleado) btnSubmitEmpleado.textContent = "Guardar cambios";
+    if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "inline-block";
+
+    formEmpleado.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+btnCancelarEmpleado?.addEventListener("click", cancelarEdicionEmpleado);
+
 function validarEmpleado(form) {
     const nombre = form.elements["nombre"].value.trim();
     const dniStr = form.elements["dni"].value.trim();
     const telStr = form.elements["telefono"].value.trim();
     const rol = form.elements["rol"].value.trim().toLowerCase();
-    const sueldo = Number(form.elements["sueldo_mensual"].value);
-    const anio = Number(form.elements["anio_ingreso"].value);
+    const sueldoStr = form.elements["sueldo_mensual"].value.trim();
+    const sueldo = Number(sueldoStr);
+    const anioStr = form.elements["anio_ingreso"].value.trim();
+    const anio = Number(anioStr);
     const faltasStr = form.elements["faltas"].value.trim();
     const faltas = Number(faltasStr);
 
@@ -221,26 +410,25 @@ function validarEmpleado(form) {
             error: "Debe ser: Mozo, Parrillero, Cajero o Encargado."
         },
         {
-          input: form.elements["sueldo_mensual"],
-          campo: "Sueldo Mensual",
-          ok: !isNaN(sueldo) && sueldo >= 500000 && sueldo <= 5000000,
-          error: "Debe estar entre $500.000 y $5.000.000."
+            input: form.elements["sueldo_mensual"],
+            campo: "Sueldo Mensual",
+            ok: /^\d+(\.\d{1,2})?$/.test(sueldoStr) && sueldo >= 500000 && sueldo <= 5000000,
+            error: "Escribí un número entre 500000 y 5000000 (sin flechas)."
         },
         {
-          input: form.elements["anio_ingreso"],
-          campo: "Año de Ingreso",
-          ok: Number.isInteger(anio) && anio >= 2020 && anio <= 2026,
-          error: "Debe estar entre 2020 y 2026."
+            input: form.elements["anio_ingreso"],
+            campo: "Año de Ingreso",
+            ok: /^\d{4}$/.test(anioStr) && Number.isInteger(anio) && anio >= 2020 && anio <= 2026,
+            error: "Escribí un año entre 2020 y 2026."
         },
         {
-          input: form.elements["faltas"],
-          campo: "Faltas",
-          ok: faltasStr !== "" && Number.isInteger(faltas) && faltas >= 0 && faltas <= 100,
-          error: "Debe ser un número entero entre 0 y 100."
+            input: form.elements["faltas"],
+            campo: "Faltas",
+            ok: /^\d+$/.test(faltasStr) && Number.isInteger(faltas) && faltas >= 0 && faltas <= 100,
+            error: "Escribí un número entero entre 0 y 100."
         }
     ];
 
-    // Pinta cada input en verde o rojo según su resultado
     resultados.forEach((r) => {
         r.input.classList.remove("input-ok", "input-error");
         r.input.classList.add(r.ok ? "input-ok" : "input-error");
@@ -249,7 +437,6 @@ function validarEmpleado(form) {
     return resultados;
 }
 
-// Dibuja la lista completa de campos (bien y mal) dentro del contenedor indicado
 function mostrarResultadosValidacion(contenedor, resultados) {
     const ul = document.createElement("ul");
     ul.className = "lista-validacion";
@@ -269,12 +456,10 @@ function mostrarResultadosValidacion(contenedor, resultados) {
     contenedor.replaceChildren(ul);
 }
 
-
 formEmpleado.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorEmpleado.replaceChildren();
 
-    // Obtener los datos del formulario
     const formData = new FormData(formEmpleado);
 
     const empleado = {
@@ -282,64 +467,98 @@ formEmpleado.addEventListener("submit", async (e) => {
         dni: formData.get("dni").trim(),
         telefono: formData.get("telefono").trim(),
         rol: formData.get("rol").trim(),
-        sueldo_mensual: Number(formData.get("sueldo_mensual")),
-        anio_ingreso: Number(formData.get("anio_ingreso")),
-        cantidad_faltas: Number(formData.get("faltas"))
+        sueldo_mensual: Number(formData.get("sueldo_mensual").trim()),
+        anio_ingreso: Number(formData.get("anio_ingreso").trim()),
+        cantidad_faltas: Number(formData.get("faltas").trim())
     };
 
-    // Valida todos los campos juntos; si alguno falla, muestra el detalle completo y frena el envío
     const resultados = validarEmpleado(formEmpleado);
     if (resultados.some((r) => !r.ok)) {
         mostrarResultadosValidacion(errorEmpleado, resultados);
         return;
     }
 
-    // Convierte DNI y teléfono a número una vez verificado que solo contienen dígitos
     empleado.dni = Number(empleado.dni);
     empleado.telefono = Number(empleado.telefono);
 
+    const esEdicion = idEmpleadoEnEdicion !== null;
+    const url = esEdicion
+        ? `${API_BASE_URL}/empleados/${idEmpleadoEnEdicion}`
+        : `${API_BASE_URL}/empleados`;
+    const metodo = esEdicion ? "PUT" : "POST";
+
     try {
-        const res = await fetch(`${API_BASE_URL}/empleados`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+        const res = await fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(empleado)
         });
 
-        // Lee la respuesta JSON del servidor para mostrar el motivo si hubo error (ej. DNI duplicado)
         const data = await res.json().catch(() => ({}));
-
         if (!res.ok) {
             errorEmpleado.textContent = data.error || `Error HTTP ${res.status}`;
             return;
         }
 
-
-        // Limpiar el formulario
-        formEmpleado.reset();
-        resultados.forEach((r) => r.input.classList.remove("input-ok", "input-error"));
-
-        // Actualizar la tabla de empleados, si tenés esta función
-        cargarEmpleados();
-
+        cancelarEdicionEmpleado();
+        await cargarPersonalYTurnos();
     } catch (err) {
-        console.error("Error al crear empleado:", err);
+        console.error("Error al guardar empleado:", err);
         errorEmpleado.textContent = "No se pudo conectar con el servidor.";
     }
 });
 
-// Referencias al formulario de turnos y al párrafo donde se muestran sus errores
+// --- TURNOS (ALTA + EDICIÓN PUT + BAJA, CON DÍA Y TURNO SELECCIONABLES) ---
 const formTurno = document.getElementById("form-turno");
 const errorTurno = document.getElementById("error-turno");
+const tituloFormTurno = document.getElementById("titulo-form-turno");
+const btnSubmitTurno = document.getElementById("btn-submit-turno");
+const btnCancelarTurno = document.getElementById("btn-cancelar-turno");
 
-// Evalúa todos los campos del turno a la vez, marca cada input en verde o rojo
-// y devuelve el detalle completo de cuáles están bien y cuáles mal
+function cancelarEdicionTurno() {
+    idTurnoEnEdicion = null;
+    formTurno.reset();
+    Array.from(formTurno.elements).forEach((el) => {
+        el.classList?.remove("input-ok", "input-error");
+    });
+    errorTurno.replaceChildren();
+    if (tituloFormTurno) tituloFormTurno.textContent = "Agregar Turno";
+    if (btnSubmitTurno) btnSubmitTurno.textContent = "Agregar Turno";
+    if (btnCancelarTurno) btnCancelarTurno.style.display = "none";
+}
+
+function iniciarEdicionTurno(id) {
+    const turno = turnosCache.find((item) => Number(item.id) === Number(id));
+    if (!turno) return;
+
+    idTurnoEnEdicion = Number(turno.id);
+    formTurno.elements["dia"].value = normalizarDia(turno.dia);
+
+    const horario = `${normalizarHora(turno.horario_inicio)}|${normalizarHora(turno.horario_final)}`;
+    formTurno.elements["turno"].value = TURNOS_VALIDOS.has(horario)
+        ? horario
+        : "11:00|16:00";
+
+    formTurno.elements["estado"].value = turno.activo ? "true" : "false";
+    formTurno.elements["cant_empleados"].value = turno.cantidad_empleados ?? 1;
+    formTurno.elements["observaciones"].value = turno.observaciones || "";
+
+    Array.from(formTurno.elements).forEach((el) => {
+        el.classList?.remove("input-ok", "input-error");
+    });
+    errorTurno.replaceChildren();
+    if (tituloFormTurno) tituloFormTurno.textContent = `Editar Turno #${turno.id}`;
+    if (btnSubmitTurno) btnSubmitTurno.textContent = "Guardar cambios";
+    if (btnCancelarTurno) btnCancelarTurno.style.display = "inline-block";
+
+    formTurno.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+btnCancelarTurno?.addEventListener("click", cancelarEdicionTurno);
+
 function validarTurno(form) {
-    const diasValidos = ["lunes", "martes", "miercoles", "miércoles", "jueves", "viernes", "sabado", "sábado", "domingo"];
-    const dia = form.elements["dia"].value.trim().toLowerCase();
-    const inicio = form.elements["horario_inicio"].value;
-    const final = form.elements["horario_final"].value;
+    const dia = normalizarDia(form.elements["dia"].value);
+    const horario = form.elements["turno"].value;
     const cant = Number(form.elements["cant_empleados"].value);
     const obs = form.elements["observaciones"].value.trim();
 
@@ -347,26 +566,20 @@ function validarTurno(form) {
         {
             input: form.elements["dia"],
             campo: "Día",
-            ok: diasValidos.includes(dia),
-            error: "Debe ser un día válido de la semana (Lunes a Domingo)."
+            ok: dia !== "",
+            error: "Elegí un día de la semana (Lunes a Domingo)."
         },
         {
-            input: form.elements["horario_inicio"],
-            campo: "Horario Inicio",
-            ok: inicio !== "" && inicio >= "11:00",
-            error: "Debe iniciar desde las 11:00 en adelante."
+            input: form.elements["turno"],
+            campo: "Turno",
+            ok: TURNOS_VALIDOS.has(horario),
+            error: "Elegí entre 1° Turno (11:00 a 16:00 hs) o 2° Turno (18:30 a 01:00 hs)."
         },
         {
-            input: form.elements["horario_final"],
-            campo: "Horario Final",
-            ok: final !== "" && (final > inicio || final <= "01:00"),
-            error: "Debe finalizar después del horario de inicio o hasta las 01:00."
-        },
-        {
-          input: form.elements["cant_empleados"],
-          campo: "Cantidad de Empleados",
-          ok: Number.isInteger(cant) && cant >= 1 && cant <= 30,
-          error: "Debe ser un número entre 1 y 30."
+            input: form.elements["cant_empleados"],
+            campo: "Cantidad de Empleados",
+            ok: Number.isInteger(cant) && cant >= 1 && cant <= 30,
+            error: "Debe ser un número entre 1 y 30."
         },
         {
             input: form.elements["observaciones"],
@@ -376,7 +589,6 @@ function validarTurno(form) {
         }
     ];
 
-    // Pinta cada input en verde o rojo según su resultado
     resultados.forEach((r) => {
         r.input.classList.remove("input-ok", "input-error");
         r.input.classList.add(r.ok ? "input-ok" : "input-error");
@@ -389,52 +601,49 @@ formTurno.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorTurno.replaceChildren();
 
-    // Obtener los datos del formulario
     const formData = new FormData(formTurno);
+    const diaNormalizado = normalizarDia(formData.get("dia"));
+    const turnoRaw = String(formData.get("turno") || "11:00|16:00");
+    const [horarioInicio, horarioFinal] = turnoRaw.split("|");
 
     const turno = {
-        dia: formData.get("dia").trim(),
-        horario_inicio: formData.get("horario_inicio"),
-        horario_final: formData.get("horario_final"),
+        dia: diaNormalizado,
+        horario_inicio: horarioInicio,
+        horario_final: horarioFinal,
         activo: formData.get("estado") === "true",
         cantidad_empleados: Number(formData.get("cant_empleados")),
         observaciones: formData.get("observaciones").trim() || null
     };
 
-    // Valida todos los campos juntos; si alguno falla, muestra el detalle completo y frena el envío
     const resultados = validarTurno(formTurno);
     if (resultados.some((r) => !r.ok)) {
         mostrarResultadosValidacion(errorTurno, resultados);
         return;
     }
 
+    const esEdicion = idTurnoEnEdicion !== null;
+    const url = esEdicion
+        ? `${API_BASE_URL}/turnos/${idTurnoEnEdicion}`
+        : `${API_BASE_URL}/turnos`;
+    const metodo = esEdicion ? "PUT" : "POST";
+
     try {
-        const res = await fetch(`${API_BASE_URL}/turnos`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+        const res = await fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(turno)
         });
 
-        // Lee la respuesta JSON del servidor para mostrar el motivo si rechazó el turno
         const data = await res.json().catch(() => ({}));
-
         if (!res.ok) {
             errorTurno.textContent = data.error || `Error HTTP ${res.status}`;
             return;
         }
 
-
-        // Limpiar el formulario
-        formTurno.reset();
-        resultados.forEach((r) => r.input.classList.remove("input-ok", "input-error"));
-
-        // Actualizar la tabla de turnos
-        cargarTurnos();
-
+        cancelarEdicionTurno();
+        await cargarPersonalYTurnos();
     } catch (err) {
-        console.error("Error al crear turno:", err);
+        console.error("Error al guardar turno:", err);
         errorTurno.textContent = "No se pudo conectar con el servidor.";
     }
 });
@@ -458,20 +667,18 @@ function limpiarEstadoAlEditar(form, contenedorErrores) {
 limpiarEstadoAlEditar(formEmpleado, errorEmpleado);
 limpiarEstadoAlEditar(formTurno, errorTurno);
 
-async function eliminarEmpleado(button) {
-    const fila = button.closest("tr");
-    const idEmpleado = fila.cells[0].textContent;
-    await fetch(`${API_BASE_URL}/empleados/${idEmpleado}`, {
-        method: "DELETE"
-    });
-    fila.remove();
+async function eliminarEmpleadoPorId(idEmpleado) {
+    await fetch(`${API_BASE_URL}/empleados/${idEmpleado}`, { method: "DELETE" });
+    if (idEmpleadoEnEdicion !== null && Number(idEmpleadoEnEdicion) === Number(idEmpleado)) {
+        cancelarEdicionEmpleado();
+    }
+    await cargarPersonalYTurnos();
 }
 
-async function eliminarTurno(button) {
-    const fila = button.closest("tr");
-    const idTurno = fila.cells[0].textContent;
-    await fetch(`${API_BASE_URL}/turnos/${idTurno}`, {
-        method: "DELETE"
-    });
-    fila.remove();
+async function eliminarTurnoPorId(idTurno) {
+    await fetch(`${API_BASE_URL}/turnos/${idTurno}`, { method: "DELETE" });
+    if (idTurnoEnEdicion !== null && Number(idTurnoEnEdicion) === Number(idTurno)) {
+        cancelarEdicionTurno();
+    }
+    await cargarPersonalYTurnos();
 }
