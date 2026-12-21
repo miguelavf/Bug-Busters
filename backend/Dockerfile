@@ -1,5 +1,6 @@
 # Usa Node.js para ejecutar la API Express.
-FROM node:22-alpine
+FROM node:26-alpine 
+# Última versión de Node.js LTS (Long Term Support).
 
 # Define el directorio de trabajo dentro del contenedor.
 WORKDIR /app
