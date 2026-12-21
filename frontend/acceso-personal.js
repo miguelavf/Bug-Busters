@@ -179,24 +179,124 @@ btnOcultarPanel.addEventListener("click", () => {
 window.addEventListener("DOMContentLoaded", resetearEstadoAcceso);
 window.addEventListener("pageshow", resetearEstadoAcceso);
 
-
+// Referencias al formulario de empleados y al párrafo donde se muestran sus errores
 const formEmpleado = document.getElementById("form-empleado");
+const errorEmpleado = document.getElementById("error-empleado");
+
+// Evalúa todos los campos del empleado a la vez, marca cada input en verde o rojo
+// y devuelve el detalle completo de cuáles están bien y cuáles mal
+function validarEmpleado(form) {
+    const nombre = form.elements["nombre"].value.trim();
+    const dniStr = form.elements["dni"].value.trim();
+    const telStr = form.elements["telefono"].value.trim();
+    const rol = form.elements["rol"].value.trim().toLowerCase();
+    const sueldo = Number(form.elements["sueldo_mensual"].value);
+    const anio = Number(form.elements["anio_ingreso"].value);
+    const faltasStr = form.elements["faltas"].value.trim();
+    const faltas = Number(faltasStr);
+
+    const resultados = [
+        {
+            input: form.elements["nombre"],
+            campo: "Nombre",
+            ok: nombre.length >= 3 && /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$/.test(nombre),
+            error: "Debe tener al menos 3 letras y contener solo letras y un único espacio entre palabras."
+        },
+        {
+            input: form.elements["dni"],
+            campo: "DNI",
+            ok: /^\d+$/.test(dniStr) && Number(dniStr) >= 1000000 && Number(dniStr) <= 99999999,
+            error: "Debe ser un número de entre 7 y 8 dígitos (sin puntos ni letras)."
+        },
+        {
+            input: form.elements["telefono"],
+            campo: "Teléfono",
+            ok: /^\d+$/.test(telStr) && telStr.length >= 8 && telStr.length <= 15,
+            error: "Debe contener solo números (entre 8 y 15 dígitos, sin letras)."
+        },
+        {
+            input: form.elements["rol"],
+            campo: "Rol",
+            ok: ["mozo", "parrillero", "cajero", "encargado"].includes(rol),
+            error: "Debe ser: Mozo, Parrillero, Cajero o Encargado."
+        },
+        {
+          input: form.elements["sueldo_mensual"],
+          campo: "Sueldo Mensual",
+          ok: !isNaN(sueldo) && sueldo >= 500000 && sueldo <= 5000000,
+          error: "Debe estar entre $500.000 y $5.000.000."
+        },
+        {
+          input: form.elements["anio_ingreso"],
+          campo: "Año de Ingreso",
+          ok: Number.isInteger(anio) && anio >= 2020 && anio <= 2026,
+          error: "Debe estar entre 2020 y 2026."
+        },
+        {
+          input: form.elements["faltas"],
+          campo: "Faltas",
+          ok: faltasStr !== "" && Number.isInteger(faltas) && faltas >= 0 && faltas <= 100,
+          error: "Debe ser un número entero entre 0 y 100."
+        }
+    ];
+
+    // Pinta cada input en verde o rojo según su resultado
+    resultados.forEach((r) => {
+        r.input.classList.remove("input-ok", "input-error");
+        r.input.classList.add(r.ok ? "input-ok" : "input-error");
+    });
+
+    return resultados;
+}
+
+// Dibuja la lista completa de campos (bien y mal) dentro del contenedor indicado
+function mostrarResultadosValidacion(contenedor, resultados) {
+    const ul = document.createElement("ul");
+    ul.className = "lista-validacion";
+
+    resultados.forEach((r) => {
+        const li = document.createElement("li");
+        if (r.ok) {
+            li.className = "item-ok";
+            li.textContent = `✔ ${r.campo}: Correcto`;
+        } else {
+            li.className = "item-error";
+            li.textContent = `✖ ${r.campo}: ${r.error}`;
+        }
+        ul.appendChild(li);
+    });
+
+    contenedor.replaceChildren(ul);
+}
+
 
 formEmpleado.addEventListener("submit", async (e) => {
     e.preventDefault();
+    errorEmpleado.replaceChildren();
 
     // Obtener los datos del formulario
     const formData = new FormData(formEmpleado);
 
     const empleado = {
-        nombre: formData.get("nombre"),
-        dni: formData.get("dni"),
-        telefono: formData.get("telefono"),
-        rol: formData.get("rol"),
+        nombre: formData.get("nombre").trim(),
+        dni: formData.get("dni").trim(),
+        telefono: formData.get("telefono").trim(),
+        rol: formData.get("rol").trim(),
         sueldo_mensual: Number(formData.get("sueldo_mensual")),
         anio_ingreso: Number(formData.get("anio_ingreso")),
         cantidad_faltas: Number(formData.get("faltas"))
     };
+
+    // Valida todos los campos juntos; si alguno falla, muestra el detalle completo y frena el envío
+    const resultados = validarEmpleado(formEmpleado);
+    if (resultados.some((r) => !r.ok)) {
+        mostrarResultadosValidacion(errorEmpleado, resultados);
+        return;
+    }
+
+    // Convierte DNI y teléfono a número una vez verificado que solo contienen dígitos
+    empleado.dni = Number(empleado.dni);
+    empleado.telefono = Number(empleado.telefono);
 
     try {
         const res = await fetch(`${API_BASE_URL}/empleados`, {
@@ -207,42 +307,106 @@ formEmpleado.addEventListener("submit", async (e) => {
             body: JSON.stringify(empleado)
         });
 
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
+        // Lee la respuesta JSON del servidor para mostrar el motivo si hubo error (ej. DNI duplicado)
+        const data = await res.json().catch(() => ({}));
 
-        const data = await res.json();
+        if (!res.ok) {
+            errorEmpleado.textContent = data.error || `Error HTTP ${res.status}`;
+            return;
+        }
 
 
         // Limpiar el formulario
         formEmpleado.reset();
+        resultados.forEach((r) => r.input.classList.remove("input-ok", "input-error"));
 
         // Actualizar la tabla de empleados, si tenés esta función
         cargarEmpleados();
 
     } catch (err) {
         console.error("Error al crear empleado:", err);
-        alert("No se pudo crear el empleado.");
+        errorEmpleado.textContent = "No se pudo conectar con el servidor.";
     }
 });
 
-
+// Referencias al formulario de turnos y al párrafo donde se muestran sus errores
 const formTurno = document.getElementById("form-turno");
+const errorTurno = document.getElementById("error-turno");
+
+// Evalúa todos los campos del turno a la vez, marca cada input en verde o rojo
+// y devuelve el detalle completo de cuáles están bien y cuáles mal
+function validarTurno(form) {
+    const diasValidos = ["lunes", "martes", "miercoles", "miércoles", "jueves", "viernes", "sabado", "sábado", "domingo"];
+    const dia = form.elements["dia"].value.trim().toLowerCase();
+    const inicio = form.elements["horario_inicio"].value;
+    const final = form.elements["horario_final"].value;
+    const cant = Number(form.elements["cant_empleados"].value);
+    const obs = form.elements["observaciones"].value.trim();
+
+    const resultados = [
+        {
+            input: form.elements["dia"],
+            campo: "Día",
+            ok: diasValidos.includes(dia),
+            error: "Debe ser un día válido de la semana (Lunes a Domingo)."
+        },
+        {
+            input: form.elements["horario_inicio"],
+            campo: "Horario Inicio",
+            ok: inicio !== "" && inicio >= "11:00",
+            error: "Debe iniciar desde las 11:00 en adelante."
+        },
+        {
+            input: form.elements["horario_final"],
+            campo: "Horario Final",
+            ok: final !== "" && (final > inicio || final <= "01:00"),
+            error: "Debe finalizar después del horario de inicio o hasta las 01:00."
+        },
+        {
+          input: form.elements["cant_empleados"],
+          campo: "Cantidad de Empleados",
+          ok: Number.isInteger(cant) && cant >= 1 && cant <= 30,
+          error: "Debe ser un número entre 1 y 30."
+        },
+        {
+            input: form.elements["observaciones"],
+            campo: "Observaciones",
+            ok: obs === "" || obs.length >= 3,
+            error: "Debe tener al menos 3 caracteres (o dejarse vacía)."
+        }
+    ];
+
+    // Pinta cada input en verde o rojo según su resultado
+    resultados.forEach((r) => {
+        r.input.classList.remove("input-ok", "input-error");
+        r.input.classList.add(r.ok ? "input-ok" : "input-error");
+    });
+
+    return resultados;
+}
 
 formTurno.addEventListener("submit", async (e) => {
     e.preventDefault();
+    errorTurno.replaceChildren();
 
     // Obtener los datos del formulario
     const formData = new FormData(formTurno);
 
     const turno = {
-        dia: formData.get("dia"),
+        dia: formData.get("dia").trim(),
         horario_inicio: formData.get("horario_inicio"),
         horario_final: formData.get("horario_final"),
         activo: formData.get("estado") === "true",
         cantidad_empleados: Number(formData.get("cant_empleados")),
-        observaciones: formData.get("observaciones")
+        observaciones: formData.get("observaciones").trim() || null
     };
+
+    // Valida todos los campos juntos; si alguno falla, muestra el detalle completo y frena el envío
+    const resultados = validarTurno(formTurno);
+    if (resultados.some((r) => !r.ok)) {
+        mostrarResultadosValidacion(errorTurno, resultados);
+        return;
+    }
 
     try {
         const res = await fetch(`${API_BASE_URL}/turnos`, {
@@ -253,25 +417,46 @@ formTurno.addEventListener("submit", async (e) => {
             body: JSON.stringify(turno)
         });
 
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
+        // Lee la respuesta JSON del servidor para mostrar el motivo si rechazó el turno
+        const data = await res.json().catch(() => ({}));
 
-        const data = await res.json();
+        if (!res.ok) {
+            errorTurno.textContent = data.error || `Error HTTP ${res.status}`;
+            return;
+        }
 
 
         // Limpiar el formulario
         formTurno.reset();
+        resultados.forEach((r) => r.input.classList.remove("input-ok", "input-error"));
 
         // Actualizar la tabla de turnos
         cargarTurnos();
 
     } catch (err) {
         console.error("Error al crear turno:", err);
-        alert("No se pudo crear el turno.");
+        errorTurno.textContent = "No se pudo conectar con el servidor.";
     }
 });
 
+// Limpia el borde verde/rojo de un campo apenas el usuario lo edita o lo vacía
+function limpiarEstadoAlEditar(form, contenedorErrores) {
+    const limpiar = (e) => {
+        const campo = e.target;
+        if (!campo.name) return;
+        campo.classList.remove("input-ok", "input-error");
+
+        if (!form.querySelector(".input-ok, .input-error")) {
+            contenedorErrores.replaceChildren();
+        }
+    };
+
+    form.addEventListener("input", limpiar);
+    form.addEventListener("change", limpiar);
+}
+
+limpiarEstadoAlEditar(formEmpleado, errorEmpleado);
+limpiarEstadoAlEditar(formTurno, errorTurno);
 
 async function eliminarEmpleado(button) {
     const fila = button.closest("tr");

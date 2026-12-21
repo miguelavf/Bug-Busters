@@ -532,6 +532,7 @@ body {
 }
 
 #form-empleado input,
+#form-empleado select,
 #form-turno input,
 #form-turno select,
 #form-turno textarea {
@@ -546,6 +547,50 @@ body {
 #form-turno textarea {
     min-height: 38px;
     resize: vertical;
+}
+
+.mensaje-error-form {
+    color: var(--color-terciario);
+    font-size: 15px;
+    font-weight: 600;
+    margin: 4px 0 0;
+    grid-column: 1 / -1;
+}
+
+/* Bordes de validación por campo */
+.input-ok {
+    border: 2px solid #2e7d32 !important;
+    background-color: #f1f8f1;
+}
+
+.input-error {
+    border: 2px solid #c62828 !important;
+    background-color: #fff5f5;
+}
+
+/* Lista de resultados de validación por campo */
+.lista-validacion {
+    grid-column: 1 / -1;
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.item-ok {
+    color: #2e7d32;
+}
+
+.item-error {
+    color: #c62828;
+}
+
+.mensaje-error-form:empty {
+    display: none;
 }
 
 /* Acciones propias en tarjetas: agrupa Editar (.btn-azul) y Eliminar/Cancelar (.btn-rojo) */

@@ -87,7 +87,7 @@
 
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Agregar Empleado</h2>
-                <form id="form-empleado">
+                <form id="form-empleado" novalidate>
                     <label for="nombre-empleado">Nombre:</label>
                     <input type="text" id="nombre-empleado" name="nombre" required>
 
@@ -98,7 +98,13 @@
                     <input type="text" id="telefono-empleado" name="telefono" required>
 
                     <label for="rol-empleado">Rol:</label>
-                    <input type="text" id="rol-empleado" name="rol" required>
+                    <select id="rol-empleado" name="rol">
+                        <option value="">Seleccionar rol...</option>
+                        <option value="Mozo">Mozo</option>
+                        <option value="Parrillero">Parrillero</option>
+                        <option value="Cajero">Cajero</option>
+                        <option value="Encargado">Encargado</option>
+                    </select>
 
                     <label for="sueldo-empleado">Sueldo Mensual:</label>
                     <input type="number" id="sueldo-empleado" name="sueldo_mensual" min="1" required>
@@ -110,6 +116,7 @@
                     <input type="number" id="faltas-empleado" name="faltas" min="0" required>
 
                     <button type="submit" class="btn-rojo">Agregar Empleado</button>
+                    <div id="error-empleado" class="mensaje-error-form"></div>
                 </form>
             </div>
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
@@ -136,7 +143,7 @@
 
             <div class="tarjeta-borde" style="margin-bottom: 24px;">
                 <h2>Agregar Turno</h2>
-                <form id="form-turno">
+                <form id="form-turno" novalidate>
                     <label for="dia-turno">Día:</label>
                     <input type="text" id="dia-turno" name="dia" required>
 
@@ -159,6 +166,7 @@
                     <textarea id="observaciones-turno" name="observaciones"></textarea>
 
                     <button type="submit" class="btn-rojo">Agregar Turno</button>
+                    <div id="error-turno" class="mensaje-error-form"></div>
                 </form>
             </div>
 
