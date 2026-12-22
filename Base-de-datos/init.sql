@@ -1,4 +1,4 @@
-/* ENTIDAD: MENU */
+/* * ENTIDAD: MENU */
 CREATE TABLE menu (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(100) UNIQUE NOT NULL CHECK (length(trim(nombre)) >= 3),
@@ -177,10 +177,10 @@ VALUES
 
 INSERT INTO reservas (mesa_id, codigo_reserva, nombre_cliente, cantidad_personas, fecha_reserva, hora_reserva, telefono_contacto, observaciones_comentarios)
 VALUES
-    (1, '2026-RESERVA-101-MGZ', 'Matias Guzman', 4, '2026-11-19', '23:30', 1154623786, 'Mesa VIP con juegos de mesa incluidos'),
-    (5, '2026-RESERVA-102-MV', 'Miguel Vegas', 8, '2026-11-20', '20:00', 1183942561, 'Contiene sillones'),
-    (2, '2026-RESERVA-MS', 'Martiniano Salvadores', 2, '2026-11-22', '18:30', 1125678243, NULL),
-    (3, '2026-RESERVA-IL', 'Ian Lucca', 6, '2026-11-23', '15:00', 1154599815, 'Mesa debajo del aire acondicionado');
+    (1, '2026-RESERVA-101-MGZ', 'Matias Guzman', 4, '2027-02-19', '23:30', 1154623786, 'Mesa VIP con juegos de mesa incluidos'),
+    (5, '2026-RESERVA-102-MV', 'Miguel Vegas', 8, '2027-02-20', '20:00', 1183942561, 'Contiene sillones'),
+    (2, '2026-RESERVA-MS', 'Martiniano Salvadores', 2, '2027-02-22', '18:30', 1125678243, NULL),
+    (3, '2026-RESERVA-IL', 'Ian Lucca', 6, '2027-02-23', '15:00', 1154599815, 'Mesa debajo del aire acondicionado');
 
 INSERT INTO empleados (nombre, dni, telefono, rol, sueldo_mensual, anio_ingreso, cantidad_faltas)
 VALUES

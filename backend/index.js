@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const crypto = require("crypto");
 const pool = require("./db");
 const inicializarEsquema = pool.inicializarEsquema;
 
@@ -19,6 +20,16 @@ app.use((err, req, res, next) => {
 function parseId(rawId) {
   const num = Number(rawId);
   return /^\d+$/.test(String(rawId)) && Number.isInteger(num) && num > 0 ? num : null;
+}
+
+function generarCodigoReservaAleatorio(longitud = 10) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(longitud);
+  let out = "";
+  for (let i = 0; i < longitud; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
 }
 
 function normalizarDiaTurno(dia) {
@@ -98,7 +109,7 @@ function registrarCrud(
         const result = selectAllSql
           ? await selectAllSql(req)
           : await pool.query(`SELECT * FROM ${tabla} ORDER BY ${orderBy}`);
-        const filas = mapRow ? result.rows.map((r) => mapRow(r, req)) : result.rows;
+        const filas = result.rows.map((r) => (mapRow ? mapRow(r, req) : r));
         return res.status(200).json(filas);
       } catch (err) {
         return responderErrorDb(res, err);
@@ -317,9 +328,7 @@ registrarCrud(["/api/reservas"], {
   camposOpcionales: ["observaciones_comentarios"],
   prepararBody: (body, esCreacion) => {
     if (esCreacion && !body.codigo_reserva) {
-      const anio = body.fecha_reserva ? String(body.fecha_reserva).slice(0, 4) : new Date().getFullYear();
-      const random = Math.random().toString(36).substring(2, 7).toUpperCase();
-      body.codigo_reserva = `${anio}-RESERVA-${random}`;
+      body.codigo_reserva = generarCodigoReservaAleatorio(10);
     }
     return body;
   },
