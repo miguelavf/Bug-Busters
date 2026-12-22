@@ -144,7 +144,7 @@ body {
 .panel-marco {
     background-color: whitesmoke;
     width: 100%;
-    max-width: 1200px;
+    max-width: 960px;
     margin: 32px auto 70px;
     padding: 28px;
     border-radius: 10px;
@@ -250,15 +250,7 @@ body {
 
 .form-col input,
 .form-col select,
-.form-col textarea {
-    font-family: inherit;
-    font-size: 15px;
-    padding: 8px 10px;
-    border: 1px solid #d0d4df;
-    border-radius: 6px;
-    box-sizing: border-box;
-}
-
+.form-col textarea,
 .form-col button {
     font-family: inherit;
     font-size: 15px;
@@ -314,14 +306,20 @@ body {
     margin-bottom: 20px;
 }
 
-/* Clases únicas de Menú (menu.html) */
-.menu-page {
+/* Clases únicas de Menú (menu.html) - estilo idéntico a la versión antigua + recetas */
+.main.menu-page,
+.menu-page.panel-marco {
+    background-color: transparent;
     max-width: 1140px;
     margin: 0 auto;
     padding: 48px 20px 64px;
+    border-radius: 0;
+    box-sizing: border-box;
+    display: block;
 }
 
-.menu-titulo {
+.menu-page .menu-titulo,
+.menu-page .titulo-seccion {
     text-align: center;
     font-size: 36px;
     font-weight: 700;
@@ -330,9 +328,11 @@ body {
     margin: 0 0 48px;
     position: relative;
     padding-bottom: 16px;
+    border-bottom: none;
 }
 
-.menu-titulo::after {
+.menu-page .menu-titulo::after,
+.menu-page .titulo-seccion::after {
     content: "";
     display: block;
     width: 90px;
@@ -358,9 +358,9 @@ body {
 
 .menu-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
     gap: 24px;
-    align-items: stretch;
 }
 
 .menu-card {
@@ -398,39 +398,9 @@ body {
 .menu-card-desc {
     color: #2b2b2b;
     margin: 0 14px 10px;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
-}
-
-.menu-card-receta {
-    margin: 0 14px 12px;
-    padding: 10px 12px;
-    background-color: #f8f9fc;
-    border-left: 3px solid var(--color-secondary);
-    border-radius: 6px;
     flex: 1;
-}
-
-.menu-receta-titulo {
-    margin: 0 0 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--color-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.menu-receta-linea,
-.menu-receta-vacia {
-    margin: 3px 0 0;
-    font-size: 13.5px;
-    line-height: 1.45;
-    color: #2b2b2b;
-}
-
-.menu-receta-vacia {
-    color: #5a6070;
-    font-style: italic;
 }
 
 .menu-card-meta {
@@ -438,14 +408,70 @@ body {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin: auto 14px 0;
-    padding-top: 10px;
+    margin: 0 14px;
+    padding-top: 8px;
     border-top: 1px solid #ececf2;
 }
 
 .menu-meta-precio { font-weight: 700; font-size: 16px; color: var(--color-terciario); }
 .menu-meta-porciones { font-weight: 600; font-size: 14px; color: var(--color-secondary); text-align: center; }
 .menu-meta-espera { font-weight: 500; font-size: 14px; color: #2b2b2b; text-align: right; }
+
+/* Receta desplegable dentro de cada tarjeta del menú */
+.menu-card-receta-wrap {
+    margin: 10px 14px 0;
+}
+
+.menu-receta-btn {
+    width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--color-secondary);
+    background-color: #f4f5fa;
+    color: var(--color-secondary);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.menu-receta-btn:hover {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+}
+
+.menu-card-receta {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #f8f9fc;
+    border-left: 3px solid var(--color-terciario);
+    font-size: 14px;
+    line-height: 1.45;
+    color: #2b2b2b;
+}
+
+.menu-card-receta[hidden] {
+    display: none;
+}
+
+.menu-receta-meta {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-secondary);
+}
+
+.menu-receta-linea,
+.menu-receta-vacia {
+    margin: 0 0 6px;
+}
+
+.menu-receta-linea:last-child,
+.menu-receta-vacia:last-child {
+    margin-bottom: 0;
+}
 
 /* Clases únicas de acceso interno, tablas y estados */
 .acceso-personal-section {
@@ -496,13 +522,13 @@ body {
 
 .tabla-contenedor {
     width: 100%;
-    overflow-x: visible;
+    overflow-x: auto;
 }
 
 .tabla-datos {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: 15px;
     text-align: left;
 }
 
@@ -510,13 +536,13 @@ body {
     background-color: var(--color-secondary);
     color: var(--color-primary);
     font-weight: 600;
-    padding: 10px 10px;
-    white-space: normal;
+    padding: 11px 14px;
+    white-space: nowrap;
 }
 
 .tabla-datos tbody td {
     color: #2b2b2b;
-    padding: 9px 10px;
+    padding: 10px 14px;
     border-bottom: 1px solid #e2e4ec;
     vertical-align: middle;
 }
@@ -536,15 +562,6 @@ body {
     white-space: nowrap;
 }
 
-.tabla-datos .fila-acciones {
-    flex-wrap: nowrap;
-    gap: 6px;
-}
-
-.tabla-datos tbody button.btn-azul {
-    background-color: var(--color-secondary);
-}
-
 .badge-activo,
 .badge-inactivo {
     display: inline-block;
@@ -560,9 +577,9 @@ body {
 #form-empleado,
 #form-turno {
     display: grid;
-    grid-template-columns: max-content 1fr max-content 1fr;
-    gap: 14px 16px;
-    align-items: center;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px 14px;
+    align-items: end;
     background-color: whitesmoke;
     border-radius: 10px;
     padding: 20px;
@@ -571,11 +588,10 @@ body {
 
 #form-empleado label,
 #form-turno label {
+    display: block;
     font-weight: 600;
     color: var(--color-secondary);
-    margin: 0;
-    text-align: right;
-    white-space: nowrap;
+    margin-bottom: 4px;
 }
 
 #form-empleado input,
@@ -584,7 +600,7 @@ body {
 #form-turno select,
 #form-turno textarea {
     width: 100%;
-    padding: 8px 10px;
+    padding: 8px;
     border: 1px solid #d0d4df;
     border-radius: 6px;
     color: #2b2b2b;
@@ -644,29 +660,4 @@ body {
 .fila-acciones .btn-azul,
 .fila-acciones .btn-rojo {
     margin-top: 0;
-}
-
-/* Lista de empleados al agregar turnos */
-.lista-checks-empleados {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    background: #fff;
-    border: 1px solid #d0d4df;
-    border-radius: 6px;
-    padding: 8px 10px;
-}
-
-.lista-checks-empleados label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
-}
-
-.lista-checks-empleados input[type="checkbox"] {
-    width: auto;
-    margin: 0;
 }

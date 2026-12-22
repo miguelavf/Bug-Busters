@@ -77,12 +77,21 @@ function verificarPalabraClave() {
 }
 
 function normalizarHora(valor) {
-    return String(valor || "").slice(0, 5);
+    return String(valor || "").trim().slice(0, 5);
 }
 
 function normalizarDia(valor) {
     const clave = String(valor || "").trim().toLowerCase();
     return DIAS_SEMANA_CANONICOS.get(clave) || "";
+}
+
+function normalizarClaveDia(valor) {
+    return String(valor || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "");
 }
 
 // Arma la lista de empleados para cada turno respetando cantidad_empleados.
@@ -147,7 +156,6 @@ function renderizarSelectorEmpleadosTurno(empleados, idsSeleccionados = []) {
         label.append(checkbox, ` ${emp.nombre} (${emp.rol})`);
         contenedor.appendChild(label);
     });
-
 }
 
 // Renderiza la tabla de empleados con botones Editar y Eliminar
@@ -213,7 +221,7 @@ function renderizarTablaTurnos(turnos, empleadosPorTurno) {
         const fila = document.createElement("tr");
         const estado = document.createElement("span");
         estado.className = turno.activo ? "badge-activo" : "badge-inactivo";
-        estado.textContent = turno.activo ? "Activo" : "Expirado";
+        estado.textContent = turno.activo ? "Presente" : "Ausente";
 
         const info = empleadosPorTurno.get(Number(turno.id));
         const textoAsignados =
@@ -530,6 +538,49 @@ const tituloFormTurno = document.getElementById("titulo-form-turno");
 const btnSubmitTurno = document.getElementById("btn-submit-turno");
 const btnCancelarTurno = document.getElementById("btn-cancelar-turno");
 
+function buscarTurnoOcupado(dia, horarioInicio, horarioFinal, excluirId = null) {
+    const claveDia = normalizarClaveDia(dia);
+    const inicioNorm = normalizarHora(horarioInicio);
+    const finalNorm = normalizarHora(horarioFinal);
+
+    return turnosCache.find((t) => {
+        if (excluirId !== null && Number(t.id) === Number(excluirId)) return false;
+        return (
+            normalizarClaveDia(t.dia) === claveDia &&
+            normalizarHora(t.horario_inicio) === inicioNorm &&
+            normalizarHora(t.horario_final) === finalNorm
+        );
+    }) || null;
+}
+
+function mostrarAvisoTurnoOcupado(turnoExistente, mensajeBackend) {
+    const wrap = document.createElement("div");
+    wrap.className = "mensaje-error-form";
+
+    const diaTexto = turnoExistente?.dia || normalizarDia(formTurno.elements["dia"].value);
+    const inicioTexto = normalizarHora(turnoExistente?.horario_inicio || formTurno.elements["turno"].value.split("|")[0]);
+    const finalTexto = normalizarHora(turnoExistente?.horario_final || formTurno.elements["turno"].value.split("|")[1]);
+
+    const texto = document.createElement("span");
+    texto.textContent =
+        mensajeBackend ||
+        `Ya existe un turno asignado para ${diaTexto} (${inicioTexto} a ${finalTexto}). Podés editarlo si querés.`;
+
+    wrap.appendChild(texto);
+
+    if (turnoExistente && turnoExistente.id !== undefined) {
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn-azul";
+        btnEditar.style.marginLeft = "10px";
+        btnEditar.textContent = "Editar turno existente";
+        btnEditar.addEventListener("click", () => iniciarEdicionTurno(turnoExistente.id));
+        wrap.appendChild(btnEditar);
+    }
+
+    errorTurno.replaceChildren(wrap);
+}
+
 function cancelarEdicionTurno() {
     idTurnoEnEdicion = null;
     formTurno.reset();
@@ -652,6 +703,28 @@ formTurno.addEventListener("submit", async (e) => {
         formTurno.querySelectorAll('input[name="empleados_ids"]:checked')
     ).map((cb) => Number(cb.value));
 
+    try {
+        const resTurnos = await fetch(`${API_BASE_URL}/turnos`);
+        if (resTurnos.ok) {
+            turnosCache = await resTurnos.json();
+        }
+    } catch (_) {
+        // Si falla el refresh, igual se valida con lo cacheado y en el backend
+    }
+
+    const duplicado = buscarTurnoOcupado(
+        diaNormalizado,
+        horarioInicio,
+        horarioFinal,
+        idTurnoEnEdicion
+    );
+    if (duplicado) {
+        formTurno.elements["dia"].classList.add("input-error");
+        formTurno.elements["turno"].classList.add("input-error");
+        mostrarAvisoTurnoOcupado(duplicado);
+        return;
+    }
+
     const turno = {
         dia: diaNormalizado,
         horario_inicio: horarioInicio,
@@ -676,6 +749,18 @@ formTurno.addEventListener("submit", async (e) => {
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+            if (res.status === 409) {
+                const existente = buscarTurnoOcupado(
+                    diaNormalizado,
+                    horarioInicio,
+                    horarioFinal,
+                    idTurnoEnEdicion
+                );
+                formTurno.elements["dia"].classList.add("input-error");
+                formTurno.elements["turno"].classList.add("input-error");
+                mostrarAvisoTurnoOcupado(existente, data.error);
+                return;
+            }
             errorTurno.textContent = data.error || `Error HTTP ${res.status}`;
             return;
         }
