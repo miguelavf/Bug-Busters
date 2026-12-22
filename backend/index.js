@@ -21,6 +21,19 @@ function parseId(rawId) {
   return /^\d+$/.test(String(rawId)) && Number.isInteger(num) && num > 0 ? num : null;
 }
 
+function normalizarDiaTurno(dia) {
+  return String(dia || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "");
+}
+
+function normalizarHoraTurno(hora) {
+  return String(hora || "").trim().slice(0, 5);
+}
+
 function responderErrorDb(res, err) {
   if (err.code === "23505") {
     let mensajeUnique = "Ya existe un registro con ese dato único";
@@ -28,6 +41,8 @@ function responderErrorDb(res, err) {
       mensajeUnique = "Ya existe un empleado registrado con ese DNI";
     } else if (err.constraint === "reservas_codigo_reserva_key") {
       mensajeUnique = "Ya existe una reserva registrada con ese código";
+    } else if (err.constraint === "uq_turnos_dia_horario") {
+      mensajeUnique = "Ya existe un turno asignado para ese día y horario. Podés editarlo si querés.";
     }
     return res.status(409).json({ error: mensajeUnique, detalle: err.detail });
   }
@@ -385,6 +400,54 @@ registrarCrud(["/api/turnos"], {
   tabla: "turnos",
   camposRequeridos: ["dia", "horario_inicio", "horario_final", "activo", "cantidad_empleados"],
   camposOpcionales: ["observaciones"],
+  validar: async (body, esParcial, idTurno) => {
+    let dia = body.dia;
+    let inicio = body.horario_inicio;
+    let finalHora = body.horario_final;
+
+    if (esParcial && (dia === undefined || inicio === undefined || finalHora === undefined)) {
+      const actual = await pool.query(
+        "SELECT dia, horario_inicio, horario_final FROM turnos WHERE id = $1",
+        [idTurno]
+      );
+      if (actual.rows.length === 0) return { status: 404, mensaje: "Turno no encontrado" };
+      if (dia === undefined) dia = actual.rows[0].dia;
+      if (inicio === undefined) inicio = actual.rows[0].horario_inicio;
+      if (finalHora === undefined) finalHora = actual.rows[0].horario_final;
+    }
+
+    const diaNorm = normalizarDiaTurno(dia);
+    const inicioNorm = normalizarHoraTurno(inicio);
+    const finalNorm = normalizarHoraTurno(finalHora);
+
+    if (!diaNorm || !inicioNorm || !finalNorm) return null;
+
+    const params = [diaNorm, inicioNorm, finalNorm];
+    let sql = `
+      SELECT id
+      FROM turnos
+      WHERE regexp_replace(translate(lower(trim(dia)), 'áéíóú', 'aeiou'), '\\s+', '', 'g') = $1
+        AND to_char(horario_inicio, 'HH24:MI') = $2
+        AND to_char(horario_final, 'HH24:MI') = $3
+    `;
+
+    if (idTurno) {
+      params.push(Number(idTurno));
+      sql += " AND id <> $4";
+    }
+
+    sql += " LIMIT 1";
+    const dup = await pool.query(sql, params);
+
+    if (dup.rows.length > 0) {
+      return {
+        status: 409,
+        mensaje: `Ya existe un turno asignado para ${dia} (${inicioNorm} a ${finalNorm}). Podés editarlo si querés.`,
+      };
+    }
+
+    return null;
+  },
 });
 
 registrarCrud(["/api/resenias"], {
