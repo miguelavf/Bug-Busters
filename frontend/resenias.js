@@ -292,7 +292,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const optionDefault = document.createElement("option");
         optionDefault.value = "";
-        optionDefault.textContent = "Seleccionar plato";
+        optionDefault.textContent = "Seleccionar plato...";
         optionDefault.disabled = true;
         optionDefault.selected = true;
         selectMenu.appendChild(optionDefault);
