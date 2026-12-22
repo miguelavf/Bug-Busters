@@ -114,6 +114,42 @@ document.addEventListener("DOMContentLoaded", function () {
         return String(valor || "").slice(0, 5);
     }
 
+    function obtenerAhoraArgentina() {
+        return new Date(
+            new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })
+        );
+    }
+
+    function obtenerFechaHoyISO() {
+        const hoyAR = obtenerAhoraArgentina();
+        const anio = hoyAR.getFullYear();
+        const mes = String(hoyAR.getMonth() + 1).padStart(2, "0");
+        const dia = String(hoyAR.getDate()).padStart(2, "0");
+        return `${anio}-${mes}-${dia}`;
+    }
+
+    function esHorarioPasadoHoy(fechaStr, horaStr) {
+        if (normalizarFecha(fechaStr) !== obtenerFechaHoyISO()) return false;
+        const ahoraAR = obtenerAhoraArgentina();
+        const partes = normalizarHora(horaStr).split(":");
+        const hh = Number(partes[0]);
+        const mm = Number(partes[1]);
+        const minTurno = hh === 0 ? 24 * 60 + mm : hh * 60 + mm;
+        const minAhora = ahoraAR.getHours() === 0
+            ? 24 * 60 + ahoraAR.getMinutes()
+            : ahoraAR.getHours() * 60 + ahoraAR.getMinutes();
+        return minTurno < minAhora;
+    }
+
+    function formatearFecha(valor) {
+        const soloFecha = normalizarFecha(valor);
+        const partes = soloFecha.split("-");
+        if (partes.length === 3 && partes[0].length === 4) {
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+        return soloFecha;
+    }
+
     function esHorarioAperturaValido(hora) {
         const horaNormalizada = normalizarHora(hora);
         let valida = false;
@@ -141,7 +177,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             const optDefault = document.createElement("option");
             optDefault.value = "";
-            optDefault.textContent = "Seleccionar hora";
+            optDefault.textContent = "Seleccionar hora...";
             optDefault.disabled = true;
             optDefault.selected = true;
             selectEl.appendChild(optDefault);
@@ -233,27 +269,32 @@ document.addEventListener("DOMContentLoaded", function () {
             ? `Mesa: Mesa ${mesaObj.numero} (${mesaObj.sector}, cap. ${mesaObj.capacidad}).`
             : "Mesa: Debe seleccionar una mesa habilitada.";
 
+        const hoyISO = obtenerFechaHoyISO();
         const fechaVal = normalizarFecha(inputFecha.value);
         const fechaOk = /^\d{4}-\d{2}-\d{2}$/.test(fechaVal) &&
-            fechaVal >= "2020-01-01" &&
+            fechaVal >= hoyISO &&
             fechaVal <= "2027-12-31";
         aplicarEstadoCampo(inputFecha, fechaOk);
         resultados.push({
             ok: fechaOk,
             texto: fechaOk
-                ? "Fecha: Válida (entre 2020-01-01 y 2027-12-31)."
-                : "Fecha: Obligatoria, debe estar entre 01/01/2020 y 31/12/2027."
+                ? "Fecha: Válida (desde hoy hasta 31/12/2027)."
+                : `Fecha: Obligatoria, debe ser desde hoy (${formatearFecha(hoyISO)}) hasta 31/12/2027.`
         });
         if (!fechaOk) todoOk = false;
 
         const horaVal = normalizarHora(inputHora.value);
-        const horaOk = esHorarioAperturaValido(horaVal);
+        const horarioValido = esHorarioAperturaValido(horaVal);
+        const horarioPasado = horarioValido && fechaOk && esHorarioPasadoHoy(fechaVal, horaVal);
+        const horaOk = horarioValido && !horarioPasado;
         aplicarEstadoCampo(inputHora, horaOk);
         resultados.push({
             ok: horaOk,
             texto: horaOk
                 ? `Hora: ${horaVal} hs (dentro del horario de atención).`
-                : "Hora: Debe estar entre 11:00–15:30 hs o 18:30–00:30 hs."
+                : horarioPasado
+                    ? "Hora: Ese horario de hoy ya pasó (hora Argentina)."
+                    : "Hora: Debe estar entre 11:00–15:30 hs o 18:30–00:30 hs."
         });
         if (!horaOk) todoOk = false;
 
@@ -280,18 +321,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const personasRaw = inputPersonas.value.trim();
         const personasNum = Number(personasRaw);
-        let personasOk = personasRaw !== "" &&
+        const maxPermitido = mesaObj && mesaObj.capacidad ? Number(mesaObj.capacidad) : 15;
+        const personasOk = personasRaw !== "" &&
             Number.isInteger(personasNum) &&
             personasNum >= 1 &&
-            personasNum <= 15;
-        let msgPersonas = "Cantidad de personas: Debe ser un entero entre 1 y 15.";
-
-        if (personasOk && mesaObj && personasNum > Number(mesaObj.capacidad)) {
-            personasOk = false;
-            msgPersonas = `Cantidad de personas: Supera la capacidad de la Mesa ${mesaObj.numero} (máx. ${mesaObj.capacidad}).`;
-        } else if (personasOk) {
-            msgPersonas = `Cantidad de personas: Válida (${personasNum}).`;
-        }
+            personasNum <= maxPermitido;
+        const msgPersonas = personasOk
+            ? `Cantidad de personas: Válida (${personasNum}).`
+            : mesaObj
+                ? `Cantidad de personas: Debe ser un número entero entre 1 y ${maxPermitido} (capacidad de la Mesa ${mesaObj.numero}).`
+                : "Cantidad de personas: Debe ser un número entero entre 1 y la capacidad de la mesa elegida.";
         aplicarEstadoCampo(inputPersonas, personasOk);
         resultados.push({ ok: personasOk, texto: msgPersonas });
         if (!personasOk) todoOk = false;
@@ -360,6 +399,8 @@ document.addEventListener("DOMContentLoaded", function () {
         idReservaEnEdicion = null;
         formulario.hidden = true;
         formulario.reset();
+        inputFecha.min = obtenerFechaHoyISO();
+        inputFecha.max = "2027-12-31";
         selectMesa.value = "";
         actualizarMaxPersonas();
         poblarSelectHorarios(inputHora, false);
@@ -399,7 +440,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const optionDefault = document.createElement("option");
         optionDefault.value = "";
-        optionDefault.textContent = "Seleccionar mesa";
+        optionDefault.textContent = "Seleccionar mesa...";
         optionDefault.disabled = true;
         optionDefault.selected = true;
         selectMesa.appendChild(optionDefault);
@@ -707,7 +748,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    inputFecha.min = "2020-01-01";
+    inputFecha.min = obtenerFechaHoyISO();
     inputFecha.max = "2027-12-31";
     poblarSelectHorarios(buscarHora, true);
     poblarSelectHorarios(inputHora, false);

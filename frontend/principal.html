@@ -75,6 +75,17 @@
                 </div>
                 <p id="mensaje-clave" class="mensaje-clave"></p>
                 <button type="button" id="btn-ir-panel" class="btn-rojo" style="margin-top: 14px; padding: 10px 18px;">Ver empleados y turnos</button>
+                <button type="button" id="btn-ir-peke" class="btn-rojo" style="margin-top: 14px; padding: 10px 18px; display: none;">Ver mensaje especial</button>
+            </div>
+        </section>
+
+        <!-- Apartado especial oculto que se revela al ingresar la palabra clave PEKE -->
+        <section id="seccion-peke" class="panel-peke" hidden>
+            <div class="peke-estrellas" aria-hidden="true"></div>
+            <button type="button" id="btn-ocultar-peke" class="btn-outline peke-btn-ocultar">Ocultar</button>
+            <div class="peke-contenido">
+                <h2 class="peke-titulo">PEKE</h2>
+                <div class="peke-corazon" aria-label="Corazón">&#10084;</div>
             </div>
         </section>
 
@@ -170,8 +181,8 @@
                     <label for="estado-turno">Estado:</label>
                     <select id="estado-turno" name="estado" required>
                         <option value="" disabled selected>Elegir estado...</option>
-                        <option value="true">Activo</option>
-                        <option value="false">Expirado</option>
+                        <option value="true">Presente</option>
+                        <option value="false">Ausente</option>
                     </select>
 
                     <label>Empleados Asignados:</label>

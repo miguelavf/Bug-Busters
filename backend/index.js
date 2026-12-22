@@ -344,19 +344,47 @@ registrarCrud(["/api/reservas"], {
       }
     }
 
+    const ahoraAR = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })
+    );
+    const hoyAR = `${ahoraAR.getFullYear()}-${String(ahoraAR.getMonth() + 1).padStart(2, "0")}-${String(ahoraAR.getDate()).padStart(2, "0")}`;
+
+    if (body.fecha_reserva !== undefined) {
+      const fechaStr = String(body.fecha_reserva).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr) || fechaStr < hoyAR || fechaStr > "2027-12-31") {
+        return {
+          status: 400,
+          mensaje: "La fecha de la reserva debe estar entre hoy y el 31/12/2027 (hora Argentina)",
+        };
+      }
+    }
+
     if (body.hora_reserva !== undefined) {
       const matchHora = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(body.hora_reserva).trim());
       if (!matchHora) {
         return { status: 400, mensaje: "El formato de hora_reserva debe ser HH:MM" };
       }
       const minutos = Number(matchHora[1]) * 60 + Number(matchHora[2]);
-      const esMediodia = minutos >= 11 * 60 && minutos < 16 * 60;
-      const esNoche = minutos >= 18 * 60 + 30 || minutos < 1 * 60;
+      const esMediodia = minutos >= 11 * 60 && minutos <= 15 * 60 + 30;
+      const esNoche = minutos >= 18 * 60 + 30 || minutos <= 30;
       if (!esMediodia && !esNoche) {
         return {
           status: 400,
-          mensaje: "El horario de reserva debe estar entre 11:00–15:30 hs o 18:30–00:30 hs",
+          mensaje: "El horario de reserva debe estar entre 11:00–15:30 hs o 18:30–00:30 hs (hora Argentina)",
         };
+      }
+
+      const fechaCheck = body.fecha_reserva ? String(body.fecha_reserva).slice(0, 10) : null;
+      if (fechaCheck === hoyAR) {
+        const minutosAhora = ahoraAR.getHours() * 60 + ahoraAR.getMinutes();
+        const minutosTurno = minutos <= 30 ? minutos + 24 * 60 : minutos;
+        const minutosActuales = minutosAhora <= 30 ? minutosAhora + 24 * 60 : minutosAhora;
+        if (minutosTurno < minutosActuales) {
+          return {
+            status: 400,
+            mensaje: "Ese horario de hoy ya pasó en hora Argentina",
+          };
+        }
       }
     }
 

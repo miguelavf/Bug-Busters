@@ -9,6 +9,10 @@ const btnValidar = document.getElementById("btn-validar-clave");
 const mensajeClave = document.getElementById("mensaje-clave");
 const btnIrPanel = document.getElementById("btn-ir-panel");
 const seccionTablas = document.getElementById("seccion-tablas-personal");
+const PALABRA_CLAVE_PEKE = "PEKE";
+const seccionPeke = document.getElementById("seccion-peke");
+const btnIrPeke = document.getElementById("btn-ir-peke");
+const btnOcultarPeke = document.getElementById("btn-ocultar-peke");
 const btnOcultarPanel = document.getElementById("btn-ocultar-panel");
 
 // Turnos oficiales según el footer del restaurante
@@ -29,6 +33,7 @@ const DIAS_SEMANA_CANONICOS = new Map([
 
 // Bandera en memoria: solo pasa a true al acertar la clave en la sesión actual
 let claveValidada = false;
+let clavePekeValidada = false;
 
 // Cachés e IDs en edición (null = modo alta / POST, número = modo actualización / PUT)
 let empleadosCache = [];
@@ -37,9 +42,26 @@ let asignacionesCache = [];
 let idEmpleadoEnEdicion = null;
 let idTurnoEnEdicion = null;
 
-// Restablece el formulario y oculta tanto el botón de acceso al panel como las tablas
+function mostrarPanelPeke() {
+    if (!seccionPeke) return;
+    seccionPeke.classList.remove("visible");
+    seccionPeke.hidden = false;
+    void seccionPeke.offsetWidth;
+    seccionPeke.classList.add("visible");
+    seccionPeke.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function ocultarPanelPeke() {
+    if (!seccionPeke) return;
+    seccionPeke.classList.remove("visible");
+    seccionPeke.hidden = true;
+}
+
+// Restablece el formulario y oculta tanto los botones de acceso como ambos paneles
 function resetearEstadoAcceso() {
     claveValidada = false;
+    clavePekeValidada = false;
+    ocultarPanelPeke();
     cancelarEdicionEmpleado();
     cancelarEdicionTurno();
     if (inputClave) {
@@ -52,27 +74,43 @@ function resetearEstadoAcceso() {
     if (btnIrPanel) {
         btnIrPanel.style.display = "none";
     }
+    if (btnIrPeke) {
+        btnIrPeke.style.display = "none";
+    }
     if (seccionTablas) {
         seccionTablas.style.display = "none";
     }
 }
 
-// Compara el valor ingresado (sin espacios en los extremos) contra PALABRA_CLAVE;
-// si falla, revoca la validación y oculta el panel y el botón
+// Compara el valor ingresado (exacto en mayúsculas) contra PALABRA_CLAVE o PALABRA_CLAVE_PEKE
 function verificarPalabraClave() {
     const valorIngresado = inputClave.value.trim();
 
     if (valorIngresado === PALABRA_CLAVE) {
+        ocultarPanelPeke();
+        clavePekeValidada = false;
         claveValidada = true;
         mensajeClave.textContent = "Palabra clave correcta. Ya podés ver las tablas.";
         mensajeClave.className = "mensaje-clave ok";
         btnIrPanel.style.display = "inline-block";
-    } else {
+        if (btnIrPeke) btnIrPeke.style.display = "none";
+    } else if (valorIngresado === PALABRA_CLAVE_PEKE) {
         claveValidada = false;
+        clavePekeValidada = true;
+        seccionTablas.style.display = "none";
+        btnIrPanel.style.display = "none";
+        mensajeClave.textContent = "Palabra clave correcta. Ya podés ver el mensaje especial.";
+        mensajeClave.className = "mensaje-clave ok";
+        if (btnIrPeke) btnIrPeke.style.display = "inline-block";
+    } else {
+        ocultarPanelPeke();
+        claveValidada = false;
+        clavePekeValidada = false;
         seccionTablas.style.display = "none";
         mensajeClave.textContent = "Palabra clave incorrecta.";
         mensajeClave.className = "mensaje-clave error";
         btnIrPanel.style.display = "none";
+        if (btnIrPeke) btnIrPeke.style.display = "none";
     }
 }
 
@@ -344,6 +382,18 @@ btnOcultarPanel.addEventListener("click", () => {
     resetearEstadoAcceso();
 });
 
+btnIrPeke?.addEventListener("click", () => {
+    if (!clavePekeValidada || inputClave.value.trim() !== PALABRA_CLAVE_PEKE) {
+        verificarPalabraClave();
+        return;
+    }
+    mostrarPanelPeke();
+});
+
+btnOcultarPeke?.addEventListener("click", () => {
+    resetearEstadoAcceso();
+});
+
 window.addEventListener("DOMContentLoaded", resetearEstadoAcceso);
 window.addEventListener("pageshow", resetearEstadoAcceso);
 
@@ -483,26 +533,23 @@ formEmpleado.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorEmpleado.replaceChildren();
 
-    const formData = new FormData(formEmpleado);
-
-    const empleado = {
-        nombre: formData.get("nombre").trim(),
-        dni: formData.get("dni").trim(),
-        telefono: formData.get("telefono").trim(),
-        rol: formData.get("rol").trim(),
-        sueldo_mensual: Number(formData.get("sueldo_mensual").trim()),
-        anio_ingreso: Number(formData.get("anio_ingreso").trim()),
-        cantidad_faltas: Number(formData.get("faltas").trim())
-    };
-
     const resultados = validarEmpleado(formEmpleado);
     if (resultados.some((r) => !r.ok)) {
         mostrarResultadosValidacion(errorEmpleado, resultados);
         return;
     }
 
-    empleado.dni = Number(empleado.dni);
-    empleado.telefono = Number(empleado.telefono);
+    const formData = new FormData(formEmpleado);
+
+    const empleado = {
+        nombre: String(formData.get("nombre") || "").trim(),
+        dni: Number(String(formData.get("dni") || "").trim()),
+        telefono: Number(String(formData.get("telefono") || "").trim()),
+        rol: String(formData.get("rol") || "").trim(),
+        sueldo_mensual: Number(String(formData.get("sueldo_mensual") || "").trim()),
+        anio_ingreso: Number(String(formData.get("anio_ingreso") || "").trim()),
+        cantidad_faltas: Number(String(formData.get("faltas") || "").trim())
+    };
 
     const esEdicion = idEmpleadoEnEdicion !== null;
     const url = esEdicion
@@ -660,7 +707,7 @@ function validarTurno(form) {
             input: form.elements["estado"],
             campo: "Estado",
             ok: estado === "true" || estado === "false",
-            error: "Elegí si el turno está Activo o Expirado."
+            error: "Elegí si el estado es Presente o Ausente."
         },
         {
             input: contenedorChecks,
