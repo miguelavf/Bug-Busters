@@ -50,6 +50,9 @@
             Hacer una reserva
         </button>
 
+        <!-- Aviso único tras crear una reserva para mostrar el código asignado -->
+        <div id="aviso-codigo-reserva" class="tarjeta-borde" style="margin-top: 16px;" hidden></div>
+
         <!-- Formulario oculto hasta pulsar "Hacer una reserva"; reservas.js llena #mesa-select y #hora-reserva -->
         <form id="form-reserva" class="form-col" hidden novalidate>
             <label for="mesa-select">Mesa</label>
@@ -72,7 +75,11 @@
             <input type="text" id="telefono-contacto" name="telefono_contacto" maxlength="100" required>
 
             <label for="codigo-reserva">Código de reserva</label>
-            <input type="text" id="codigo-reserva" name="codigo_reserva" maxlength="100" required>
+            <div class="fila-acciones">
+                <input type="password" id="codigo-reserva" name="codigo_reserva" maxlength="100" readonly required>
+                <button type="button" id="btn-toggle-codigo" class="btn-outline">Mostrar</button>
+                <button type="button" id="btn-regenerar-codigo" class="btn-azul">Generar nuevo</button>
+            </div>
 
             <label for="observaciones-reserva">Observaciones / comentarios</label>
             <textarea id="observaciones-reserva" name="observaciones_comentarios" rows="3"></textarea>

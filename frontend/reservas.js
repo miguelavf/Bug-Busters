@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Referencias al botón, formulario y campos para crear/editar una reserva
     const btnToggleReserva = document.getElementById("btn-toggle-reserva");
     const btnCancelarReserva = document.getElementById("btn-cancelar-reserva");
+    const avisoCodigoReserva = document.getElementById("aviso-codigo-reserva");
     const formulario = document.getElementById("form-reserva");
     const btnSubmitReserva = formulario.querySelector('button[type="submit"]');
     const selectMesa = document.getElementById("mesa-select");
@@ -30,6 +31,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputPersonas = document.getElementById("cantidad-personas");
     const inputTelefono = document.getElementById("telefono-contacto");
     const inputCodigo = document.getElementById("codigo-reserva");
+    const btnToggleCodigo = document.getElementById("btn-toggle-codigo");
+    const btnRegenerarCodigo = document.getElementById("btn-regenerar-codigo");
     const inputObservaciones = document.getElementById("observaciones-reserva");
     const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$/;
     const REGEX_CODIGO = /^[A-Za-z0-9-]+$/;
@@ -45,6 +48,51 @@ document.addEventListener("DOMContentLoaded", function () {
     let mesasDisponibles = [];
     let idReservaEnEdicion = null;
     const infoMesas = {};
+
+    function generarCodigoAleatorio(longitud = 10) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let codigo = "";
+        for (let i = 0; i < longitud; i++) {
+            const idx = Math.floor(Math.random() * chars.length);
+            codigo += chars[idx];
+        }
+        return codigo;
+    }
+
+    function setVisibilidadCodigoFormulario(visible) {
+        if (!inputCodigo || !btnToggleCodigo) return;
+        inputCodigo.type = visible ? "text" : "password";
+        btnToggleCodigo.textContent = visible ? "Ocultar" : "Mostrar";
+    }
+
+    function mostrarAvisoCodigo(codigo) {
+        if (!avisoCodigoReserva || !codigo) return;
+        avisoCodigoReserva.innerHTML = "";
+
+        const p = document.createElement("p");
+        p.textContent = "Reserva confirmada. Guardá este código para acceder en el local:";
+
+        const fila = document.createElement("div");
+        fila.className = "fila-acciones";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.readOnly = true;
+        input.value = codigo;
+
+        const btnCerrar = document.createElement("button");
+        btnCerrar.type = "button";
+        btnCerrar.className = "btn-outline";
+        btnCerrar.textContent = "Entendido";
+        btnCerrar.addEventListener("click", function () {
+            avisoCodigoReserva.hidden = true;
+            avisoCodigoReserva.innerHTML = "";
+        });
+
+        fila.append(input, btnCerrar);
+        avisoCodigoReserva.append(p, fila);
+        avisoCodigoReserva.hidden = false;
+    }
 
     function obtenerIdsPropios() {
         let ids = [];
@@ -194,8 +242,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Revisa si ya existe una reserva en la misma mesa, fecha y hora.
-    // Si se está editando, ignora la propia reserva mediante idExcluir.
     function hayConflictoReserva(mesaId, fecha, hora, idExcluir) {
         const fechaBuscada = normalizarFecha(fecha);
         const horaBuscada = normalizarHora(hora);
@@ -218,7 +264,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return conflicto;
     }
 
-   function codigoYaExiste(codigo, idExcluir) {
+    function codigoYaExiste(codigo, idExcluir) {
         const buscado = String(codigo || "").trim().toLowerCase();
         if (!buscado) return false;
         for (let i = 0; i < reservasActuales.length; i++) {
@@ -353,13 +399,13 @@ document.addEventListener("DOMContentLoaded", function () {
         let codigoOk = codigoVal.length >= 4 &&
             codigoVal.length <= 100 &&
             REGEX_CODIGO.test(codigoVal);
-        let msgCodigo = "Código de reserva: Mínimo 4 caracteres (solo letras, números y guiones, sin espacios).";
+        let msgCodigo = "Código de reserva: Generado automáticamente (mínimo 4 caracteres).";
 
         if (codigoOk && codigoYaExiste(codigoVal, idReservaEnEdicion)) {
             codigoOk = false;
-            msgCodigo = "Código de reserva: Ya existe una reserva con ese código (debe ser único).";
+            msgCodigo = "Código de reserva: Ya existe una reserva con ese código; regeneralo.";
         } else if (codigoOk) {
-            msgCodigo = "Código de reserva: Válido y disponible.";
+            msgCodigo = "Código de reserva: Asignado y disponible.";
         }
         aplicarEstadoCampo(inputCodigo, codigoOk);
         resultados.push({ ok: codigoOk, texto: msgCodigo });
@@ -389,9 +435,16 @@ document.addEventListener("DOMContentLoaded", function () {
         return todoOk;
     }
 
-    function abrirFormulario() {
+    function abrirFormulario(esNuevaReserva = true) {
         formulario.hidden = false;
         btnToggleReserva.textContent = "Ocultar formulario";
+        if (esNuevaReserva && !inputCodigo.value.trim()) {
+            inputCodigo.value = generarCodigoAleatorio(10);
+        }
+        if (btnRegenerarCodigo) {
+            btnRegenerarCodigo.style.display = esNuevaReserva ? "inline-block" : "none";
+        }
+        setVisibilidadCodigoFormulario(esNuevaReserva);
         validarFormularioReserva(true);
     }
 
@@ -405,6 +458,8 @@ document.addEventListener("DOMContentLoaded", function () {
         actualizarMaxPersonas();
         poblarSelectHorarios(inputHora, false);
         inputHora.value = "";
+        inputCodigo.value = "";
+        setVisibilidadCodigoFormulario(false);
         limpiarEstilosValidacion();
         if (btnSubmitReserva) {
             btnSubmitReserva.textContent = "Confirmar reserva";
@@ -430,7 +485,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (btnSubmitReserva) {
             btnSubmitReserva.textContent = "Guardar cambios";
         }
-        abrirFormulario();
+        abrirFormulario(false);
         formulario.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
@@ -538,7 +593,14 @@ document.addEventListener("DOMContentLoaded", function () {
         titulo.textContent = `${reserva.nombre_cliente} · ${textoMesa}`;
 
         const meta = document.createElement("p");
-        meta.textContent = `Fecha: ${normalizarFecha(reserva.fecha_reserva)} · Hora: ${normalizarHora(reserva.hora_reserva)} · Personas: ${reserva.cantidad_personas} · Código: ${reserva.codigo_reserva}`;
+        meta.textContent = `Fecha: ${normalizarFecha(reserva.fecha_reserva)} · Hora: ${normalizarHora(reserva.hora_reserva)} · Personas: ${reserva.cantidad_personas} · Código: `;
+
+        const codigoInput = document.createElement("input");
+        codigoInput.type = "password";
+        codigoInput.readOnly = true;
+        codigoInput.value = reserva.codigo_reserva || "";
+        codigoInput.setAttribute("aria-label", "Código de reserva oculto");
+        meta.appendChild(codigoInput);
 
         const contacto = document.createElement("p");
         contacto.textContent = `Tel: ${reserva.telefono_contacto}`;
@@ -549,7 +611,6 @@ document.addEventListener("DOMContentLoaded", function () {
         card.append(titulo, meta, contacto, obs);
 
         if (esReservaPropia(reserva.id)) {
-            // Agrupa Editar (azul) y Cancelar (rojo) en una fila reutilizable
             const acciones = document.createElement("div");
             acciones.className = "fila-acciones";
 
@@ -640,6 +701,21 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    btnToggleCodigo?.addEventListener("click", function () {
+        const estaVisible = inputCodigo.type === "text";
+        setVisibilidadCodigoFormulario(!estaVisible);
+    });
+
+    btnRegenerarCodigo?.addEventListener("click", function () {
+        let nuevo = generarCodigoAleatorio(10);
+        while (codigoYaExiste(nuevo, idReservaEnEdicion)) {
+            nuevo = generarCodigoAleatorio(10);
+        }
+        inputCodigo.value = nuevo;
+        setVisibilidadCodigoFormulario(true);
+        validarFormularioReserva(true);
+    });
+
     const camposEnTiempoReal = [
         selectMesa, inputFecha, inputHora, inputNombre,
         inputPersonas, inputTelefono, inputCodigo, inputObservaciones
@@ -682,7 +758,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (buscarHora.value && esHorarioAperturaValido(buscarHora.value)) {
                 inputHora.value = buscarHora.value;
             }
-            abrirFormulario();
+            abrirFormulario(true);
         } else {
             cerrarFormulario();
         }
@@ -732,11 +808,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(errData.error || `HTTP ${res.status}`);
             }
 
+            const respuestaData = await res.json().catch(() => ({}));
             if (!esEdicion) {
-                const creada = await res.json();
-                if (creada && creada.id) {
-                    registrarIdPropio(creada.id);
+                if (respuestaData && respuestaData.id) {
+                    registrarIdPropio(respuestaData.id);
                 }
+                mostrarAvisoCodigo(respuestaData.codigo_reserva || payload.codigo_reserva);
             }
 
             cerrarFormulario();

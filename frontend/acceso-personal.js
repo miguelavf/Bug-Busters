@@ -196,11 +196,11 @@ function renderizarSelectorEmpleadosTurno(empleados, idsSeleccionados = []) {
     });
 }
 
-// Renderiza la tabla de empleados con botones Editar y Eliminar
+// Renderiza la tabla de empleados sin columna ID, conservando botones Editar y Eliminar
 function renderizarTablaEmpleados(empleados) {
     const tbody = document.getElementById("tbody-empleados");
     if (!empleados.length) {
-        tbody.innerHTML = '<tr><td colspan="9">No hay empleados registrados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">No hay empleados registrados.</td></tr>';
         return;
     }
 
@@ -208,7 +208,6 @@ function renderizarTablaEmpleados(empleados) {
     empleados.forEach((emp) => {
         const fila = document.createElement("tr");
         const valores = [
-            emp.id,
             emp.nombre,
             emp.dni,
             emp.telefono,
@@ -246,11 +245,11 @@ function renderizarTablaEmpleados(empleados) {
     });
 }
 
-// Renderiza la tabla de turnos mostrando los nombres correspondientes al cupo y botones Editar/Eliminar
+// Renderiza la tabla de turnos sin columna ID, mostrando los nombres asignados y botones Editar/Eliminar
 function renderizarTablaTurnos(turnos, empleadosPorTurno) {
     const tbody = document.getElementById("tbody-turnos");
     if (!turnos.length) {
-        tbody.innerHTML = '<tr><td colspan="9">No hay turnos registrados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">No hay turnos registrados.</td></tr>';
         return;
     }
 
@@ -266,7 +265,6 @@ function renderizarTablaTurnos(turnos, empleadosPorTurno) {
             info && info.nombres.length > 0 ? info.nombres.join(", ") : "Sin asignar";
 
         const valores = [
-            turno.id,
             turno.dia,
             normalizarHora(turno.horario_inicio),
             normalizarHora(turno.horario_final),
@@ -322,8 +320,8 @@ function renderizarTablaTurnos(turnos, empleadosPorTurno) {
 async function cargarPersonalYTurnos() {
     const tbodyEmp = document.getElementById("tbody-empleados");
     const tbodyTur = document.getElementById("tbody-turnos");
-    tbodyEmp.innerHTML = '<tr><td colspan="9">Cargando empleados...</td></tr>';
-    tbodyTur.innerHTML = '<tr><td colspan="9">Cargando turnos...</td></tr>';
+    tbodyEmp.innerHTML = '<tr><td colspan="8">Cargando empleados...</td></tr>';
+    tbodyTur.innerHTML = '<tr><td colspan="8">Cargando turnos...</td></tr>';
 
     try {
         const [resEmp, resTur, resRel] = await Promise.all([
@@ -344,8 +342,8 @@ async function cargarPersonalYTurnos() {
         renderizarSelectorEmpleadosTurno(empleadosCache);
     } catch (err) {
         console.error("Error al cargar empleados/turnos:", err);
-        tbodyEmp.innerHTML = '<tr><td colspan="9">No se pudieron cargar los empleados.</td></tr>';
-        tbodyTur.innerHTML = '<tr><td colspan="9">No se pudieron cargar los turnos.</td></tr>';
+        tbodyEmp.innerHTML = '<tr><td colspan="8">No se pudieron cargar los empleados.</td></tr>';
+        tbodyTur.innerHTML = '<tr><td colspan="8">No se pudieron cargar los turnos.</td></tr>';
     }
 }
 
