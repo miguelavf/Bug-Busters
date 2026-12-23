@@ -85,32 +85,28 @@ function resetearEstadoAcceso() {
 // Compara el valor ingresado (exacto en mayúsculas) contra PALABRA_CLAVE o PALABRA_CLAVE_PEKE
 function verificarPalabraClave() {
     const valorIngresado = inputClave.value.trim();
+    claveValidada = false;
+    clavePekeValidada = false;
+    btnIrPanel.style.display = "none";
+    if (btnIrPeke) btnIrPeke.style.display = "none";
 
     if (valorIngresado === PALABRA_CLAVE) {
         ocultarPanelPeke();
-        clavePekeValidada = false;
         claveValidada = true;
         mensajeClave.textContent = "Palabra clave correcta. Ya podés ver las tablas.";
         mensajeClave.className = "mensaje-clave ok";
         btnIrPanel.style.display = "inline-block";
-        if (btnIrPeke) btnIrPeke.style.display = "none";
     } else if (valorIngresado === PALABRA_CLAVE_PEKE) {
-        claveValidada = false;
-        clavePekeValidada = true;
         seccionTablas.style.display = "none";
-        btnIrPanel.style.display = "none";
+        clavePekeValidada = true;
         mensajeClave.textContent = "Palabra clave correcta. Ya podés ver el mensaje especial.";
         mensajeClave.className = "mensaje-clave ok";
         if (btnIrPeke) btnIrPeke.style.display = "inline-block";
     } else {
         ocultarPanelPeke();
-        claveValidada = false;
-        clavePekeValidada = false;
         seccionTablas.style.display = "none";
         mensajeClave.textContent = "Palabra clave incorrecta.";
         mensajeClave.className = "mensaje-clave error";
-        btnIrPanel.style.display = "none";
-        if (btnIrPeke) btnIrPeke.style.display = "none";
     }
 }
 
@@ -347,14 +343,6 @@ async function cargarPersonalYTurnos() {
     }
 }
 
-async function cargarEmpleados() {
-    await cargarPersonalYTurnos();
-}
-
-async function cargarTurnos() {
-    await cargarPersonalYTurnos();
-}
-
 btnValidar.addEventListener("click", verificarPalabraClave);
 
 inputClave.addEventListener("keydown", (e) => {
@@ -402,14 +390,18 @@ const tituloFormEmpleado = document.getElementById("titulo-form-empleado");
 const btnSubmitEmpleado = document.getElementById("btn-submit-empleado");
 const btnCancelarEmpleado = document.getElementById("btn-cancelar-empleado");
 
+function limpiarEstilosValidacion(form, contenedorError) {
+    Array.from(form.elements).forEach((el) => {
+        el.classList?.remove("input-ok", "input-error");
+    });
+    contenedorError.replaceChildren();
+}
+
 function cancelarEdicionEmpleado() {
     idEmpleadoEnEdicion = null;
     formEmpleado.reset();
     formEmpleado.elements["rol"].value = "";
-    Array.from(formEmpleado.elements).forEach((el) => {
-        el.classList?.remove("input-ok", "input-error");
-    });
-    errorEmpleado.replaceChildren();
+    limpiarEstilosValidacion(formEmpleado, errorEmpleado);
     if (tituloFormEmpleado) tituloFormEmpleado.textContent = "Agregar Empleado";
     if (btnSubmitEmpleado) btnSubmitEmpleado.textContent = "Agregar Empleado";
     if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "none";
@@ -429,11 +421,8 @@ function iniciarEdicionEmpleado(id) {
     formEmpleado.elements["anio_ingreso"].value = emp.anio_ingreso ?? "";
     formEmpleado.elements["faltas"].value = emp.cantidad_faltas ?? 0;
 
-    Array.from(formEmpleado.elements).forEach((el) => {
-        el.classList?.remove("input-ok", "input-error");
-    });
-    errorEmpleado.replaceChildren();
-    if (tituloFormEmpleado) tituloFormEmpleado.textContent = `Editar Empleado #${emp.id}`;
+    limpiarEstilosValidacion(formEmpleado, errorEmpleado);
+    if (tituloFormEmpleado) tituloFormEmpleado.textContent = `Editar Empleado: ${emp.nombre}`;
     if (btnSubmitEmpleado) btnSubmitEmpleado.textContent = "Guardar cambios";
     if (btnCancelarEmpleado) btnCancelarEmpleado.style.display = "inline-block";
 
@@ -633,10 +622,7 @@ function cancelarEdicionTurno() {
     formTurno.elements["turno"].value = "";
     formTurno.elements["estado"].value = "";
     renderizarSelectorEmpleadosTurno(empleadosCache, []);
-    Array.from(formTurno.elements).forEach((el) => {
-        el.classList?.remove("input-ok", "input-error");
-    });
-    errorTurno.replaceChildren();
+    limpiarEstilosValidacion(formTurno, errorTurno);
     if (tituloFormTurno) tituloFormTurno.textContent = "Agregar Turno";
     if (btnSubmitTurno) btnSubmitTurno.textContent = "Agregar Turno";
     if (btnCancelarTurno) btnCancelarTurno.style.display = "none";
@@ -663,11 +649,8 @@ function iniciarEdicionTurno(id) {
         .map((rel) => Number(rel.empleado_id));
     renderizarSelectorEmpleadosTurno(empleadosCache, idsAsignados);
 
-    Array.from(formTurno.elements).forEach((el) => {
-        el.classList?.remove("input-ok", "input-error");
-    });
-    errorTurno.replaceChildren();
-    if (tituloFormTurno) tituloFormTurno.textContent = `Editar Turno #${turno.id}`;
+    limpiarEstilosValidacion(formTurno, errorTurno);
+    if (tituloFormTurno) tituloFormTurno.textContent = `Editar Turno: ${turno.dia}`;
     if (btnSubmitTurno) btnSubmitTurno.textContent = "Guardar cambios";
     if (btnCancelarTurno) btnCancelarTurno.style.display = "inline-block";
 
@@ -813,14 +796,7 @@ formTurno.addEventListener("submit", async (e) => {
         const turnoIdGuardado = esEdicion ? idTurnoEnEdicion : Number(data.id);
 
         if (esEdicion) {
-            const previas = asignacionesCache.filter(
-                (rel) => Number(rel.turno_id) === turnoIdGuardado
-            );
-            await Promise.all(
-                previas.map((rel) =>
-                    fetch(`${API_BASE_URL}/empleados-turnos/${rel.id}`, { method: "DELETE" })
-                )
-            );
+            await borrarAsignacionesTurno(turnoIdGuardado);
         }
 
         await Promise.all(
@@ -862,81 +838,69 @@ function vincularValidacionEnVivo(form, fnValidar, contenedorErrores) {
 vincularValidacionEnVivo(formEmpleado, validarEmpleado, errorEmpleado);
 vincularValidacionEnVivo(formTurno, validarTurno, errorTurno);
 
-async function eliminarEmpleadoPorId(idEmpleado) {
-    errorEmpleado.replaceChildren();
+async function borrarAsignacionesTurno(turnoId) {
+    const previas = asignacionesCache.filter((rel) => Number(rel.turno_id) === Number(turnoId));
+    return Promise.all(
+        previas.map((rel) => fetch(`${API_BASE_URL}/empleados-turnos/${rel.id}`, { method: "DELETE" }))
+    );
+}
+
+async function eliminarRegistro(recurso, id, { contenedorError, etiqueta, mensajeConflicto, idEnEdicion, cancelarEdicion }) {
+    contenedorError.replaceChildren();
     try {
-        const res = await fetch(`${API_BASE_URL}/empleados/${idEmpleado}`, { method: "DELETE" });
+        const res = await fetch(`${API_BASE_URL}/${recurso}/${id}`, { method: "DELETE" });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             const motivo =
                 res.status === 400 || res.status === 409
-                    ? "No se puede eliminar este empleado porque tiene turnos asignados. Quitalo primero de sus turnos."
+                    ? mensajeConflicto
                     : data.error || `Error HTTP ${res.status}`;
-            mostrarResultadosValidacion(errorEmpleado, [
-                { campo: `Eliminar Empleado #${idEmpleado}`, ok: false, error: motivo }
+            mostrarResultadosValidacion(contenedorError, [
+                { campo: etiqueta, ok: false, error: motivo }
             ]);
-            errorEmpleado.scrollIntoView({ behavior: "smooth", block: "center" });
+            contenedorError.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
-        if (idEmpleadoEnEdicion !== null && Number(idEmpleadoEnEdicion) === Number(idEmpleado)) {
-            cancelarEdicionEmpleado();
+        if (idEnEdicion !== null && Number(idEnEdicion) === Number(id)) {
+            cancelarEdicion();
         }
         await cargarPersonalYTurnos();
     } catch (err) {
-        console.error("Error al eliminar empleado:", err);
-        errorEmpleado.textContent = "No se pudo conectar con el servidor.";
+        console.error(`Error al eliminar ${recurso}:`, err);
+        contenedorError.textContent = "No se pudo conectar con el servidor.";
     }
+}
+
+function eliminarEmpleadoPorId(idEmpleado) {
+    return eliminarRegistro("empleados", idEmpleado, {
+        contenedorError: errorEmpleado,
+        etiqueta: "Eliminar Empleado",
+        mensajeConflicto: "No se puede eliminar este empleado porque tiene turnos asignados. Quitalo primero de sus turnos.",
+        idEnEdicion: idEmpleadoEnEdicion,
+        cancelarEdicion: cancelarEdicionEmpleado,
+    });
 }
 
 async function desasignarEmpleadosDeTurno(idTurno) {
     errorTurno.replaceChildren();
-    const relaciones = asignacionesCache.filter(
-        (rel) => Number(rel.turno_id) === Number(idTurno)
-    );
-    if (!relaciones.length) return;
-
-    try {
-        const respuestas = await Promise.all(
-            relaciones.map((rel) =>
-                fetch(`${API_BASE_URL}/empleados-turnos/${rel.id}`, { method: "DELETE" })
-            )
-        );
-        if (respuestas.some((r) => !r.ok)) {
-            errorTurno.textContent = "No se pudieron quitar todas las asignaciones del turno.";
-            return;
-        }
-        if (idTurnoEnEdicion !== null && Number(idTurnoEnEdicion) === Number(idTurno)) {
-            cancelarEdicionTurno();
-        }
-        await cargarPersonalYTurnos();
-    } catch (err) {
-        console.error("Error al desasignar empleados del turno:", err);
-        errorTurno.textContent = "No se pudo conectar con el servidor.";
+    const respuestas = await borrarAsignacionesTurno(idTurno);
+    if (!respuestas.length) return;
+    if (respuestas.some((r) => !r.ok)) {
+        errorTurno.textContent = "No se pudieron quitar todas las asignaciones del turno.";
+        return;
     }
+    if (idTurnoEnEdicion !== null && Number(idTurnoEnEdicion) === Number(idTurno)) {
+        cancelarEdicionTurno();
+    }
+    await cargarPersonalYTurnos();
 }
 
-async function eliminarTurnoPorId(idTurno) {
-    errorTurno.replaceChildren();
-    try {
-        const res = await fetch(`${API_BASE_URL}/turnos/${idTurno}`, { method: "DELETE" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            const motivo =
-                res.status === 400 || res.status === 409
-                    ? "No se puede eliminar este turno porque tiene empleados asignados. Tocá 'Desasignar' primero."
-                    : data.error || `Error HTTP ${res.status}`;
-            mostrarResultadosValidacion(errorTurno, [
-                { campo: `Eliminar Turno #${idTurno}`, ok: false, error: motivo }
-            ]);
-            errorTurno.scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
-        }
-        if (idTurnoEnEdicion !== null && Number(idTurnoEnEdicion) === Number(idTurno)) {
-            cancelarEdicionTurno();
-        }
-        await cargarPersonalYTurnos();
-    } catch (err) {
-        console.error("Error al eliminar turno:", err);
-        errorTurno.textContent = "No se pudo conectar con el servidor.";
-    }
+function eliminarTurnoPorId(idTurno) {
+    return eliminarRegistro("turnos", idTurno, {
+        contenedorError: errorTurno,
+        etiqueta: "Eliminar Turno",
+        mensajeConflicto: "No se puede eliminar este turno porque tiene empleados asignados. Tocá 'Desasignar' primero.",
+        idEnEdicion: idTurnoEnEdicion,
+        cancelarEdicion: cancelarEdicionTurno,
+    });
 }

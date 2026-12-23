@@ -2,7 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
 const pool = require("./db");
-const inicializarEsquema = pool.inicializarEsquema;
+const { inicializarEsquema } = pool;
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -103,6 +103,12 @@ function registrarCrud(
 ) {
   const todosLosCampos = [...camposRequeridos, ...camposOpcionales];
 
+  function validarFaltantes(body) {
+    return camposRequeridos.filter(
+      (c) => body[c] === undefined || body[c] === null || body[c] === ""
+    );
+  }
+
   paths.forEach((basePath) => {
     app.get(basePath, async (req, res) => {
       try {
@@ -136,9 +142,7 @@ function registrarCrud(
       try {
         const body = prepararBody ? prepararBody({ ...req.body }, true) : { ...req.body };
 
-        const faltantes = camposRequeridos.filter(
-          (c) => body[c] === undefined || body[c] === null || body[c] === ""
-        );
+        const faltantes = validarFaltantes(body);
         if (faltantes.length > 0) {
           return res.status(400).json({ error: `Faltan campos obligatorios: ${faltantes.join(", ")}` });
         }
@@ -167,9 +171,7 @@ function registrarCrud(
 
       try {
         const body = prepararBody ? prepararBody({ ...req.body }, false) : { ...req.body };
-        const faltantes = camposRequeridos.filter(
-          (c) => body[c] === undefined || body[c] === null || body[c] === ""
-        );
+        const faltantes = validarFaltantes(body);
         if (faltantes.length > 0) {
           return res.status(400).json({ error: `PUT requiere todos los campos: ${faltantes.join(", ")}` });
         }
@@ -401,21 +403,15 @@ registrarCrud(["/api/reservas"], {
   },
   selectAllSql: (req) => {
     const { codigo } = req.query;
-    if (codigo) {
-      return pool.query(
-        `SELECT r.*, m.numero AS mesa_numero, m.sector AS mesa_sector, m.es_vip AS mesa_es_vip
-         FROM reservas r
-         JOIN mesas m ON m.id = r.mesa_id
-         WHERE LOWER(r.codigo_reserva) = LOWER($1)
-         ORDER BY r.fecha_reserva ASC, r.hora_reserva ASC`,
-        [codigo]
-      );
-    }
+    const where = codigo ? "WHERE LOWER(r.codigo_reserva) = LOWER($1)" : "";
+    const params = codigo ? [codigo] : [];
     return pool.query(
       `SELECT r.*, m.numero AS mesa_numero, m.sector AS mesa_sector, m.es_vip AS mesa_es_vip
        FROM reservas r
        JOIN mesas m ON m.id = r.mesa_id
-       ORDER BY r.fecha_reserva ASC, r.hora_reserva ASC`
+       ${where}
+       ORDER BY r.fecha_reserva ASC, r.hora_reserva ASC`,
+      params
     );
   },
 });
@@ -519,21 +515,15 @@ registrarCrud(["/api/resenias"], {
   },
   selectAllSql: (req) => {
     const { menu_id } = req.query;
-    if (menu_id) {
-      return pool.query(
-        `SELECT r.*, m.nombre AS plato_nombre
-         FROM resenias r
-         JOIN menu m ON m.id = r.menu_id
-         WHERE r.menu_id = $1
-         ORDER BY r.fecha DESC, r.id DESC`,
-        [Number(menu_id)]
-      );
-    }
+    const where = menu_id ? "WHERE r.menu_id = $1" : "";
+    const params = menu_id ? [Number(menu_id)] : [];
     return pool.query(
       `SELECT r.*, m.nombre AS plato_nombre
        FROM resenias r
        JOIN menu m ON m.id = r.menu_id
-       ORDER BY r.fecha DESC, r.id DESC`
+       ${where}
+       ORDER BY r.fecha DESC, r.id DESC`,
+      params
     );
   },
 });

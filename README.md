@@ -232,24 +232,12 @@ Esto permite disponer de una estructura inicial lista para utilizar sin necesida
 
 El proyecto fue desarrollado por el siguiente equipo:
 
-| Integrante | 
-|---|---|
-| Integrante 1 | GUZMAN MATIAS |  
-| Integrante 2 | LUCCA IAN |
-| Integrante 3 | SALVADORES MARTINIANO |
-| Integrante 4 | VEGAS MIGUEL |
-
----
-
-<p align="center">
-
-  **🔥 El Cuervo Parrilla**
-
-  *Una experiencia digital para gestionar la pasión por la parrilla.*
-
-</p>
-
----
+| Integrantes |
+|---|
+| GUZMAN MATIAS |
+| LUCCA IAN |
+| SALVADORES MARTINIANO |
+| VEGAS MIGUEL |
 
 ## 🔌 Endpoints principales y variables de entorno
 
@@ -268,3 +256,16 @@ El proyecto fue desarrollado por el siguiente equipo:
 
 - El desarrollo se realizó en un repositorio privado de GitHub con ramas por funcionalidad, commits descriptivos y **Pull Requests** revisadas y aprobadas por compañeros antes de integrarse.
 - Todo el código fue revisado y comprendido por los integrantes del grupo para su defensa y depuración en la presentación oral.
+
+
+---
+
+<p align="center">
+
+  **🔥 El Cuervo Parrilla**
+
+  *Una experiencia digital para gestionar la pasión por la parrilla.*
+
+</p>
+
+---

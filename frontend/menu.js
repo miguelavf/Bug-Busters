@@ -24,14 +24,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return IMAGEN_RESPALDO;
         }
         if (
+            limpia.startsWith("/images/") ||
             limpia.startsWith("http://localhost:3000/images/") ||
             limpia.startsWith("http://localhost/images/") ||
             limpia.startsWith("https://localhost/images/")
         ) {
-            const nombreArchivo = limpia.split("/").pop();
-            return nombreArchivo ? `${CARPETA_IMAGENES}/${nombreArchivo}` : IMAGEN_RESPALDO;
-        }
-        if (limpia.startsWith("/images/")) {
             const nombreArchivo = limpia.split("/").pop();
             return nombreArchivo ? `${CARPETA_IMAGENES}/${nombreArchivo}` : IMAGEN_RESPALDO;
         }
@@ -109,22 +106,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 panel.appendChild(pMeta);
             }
 
-            if (plato.receta_ingredientes) {
-                const pIng = document.createElement("p");
-                pIng.className = "menu-receta-linea";
-                const strongIng = document.createElement("strong");
-                strongIng.textContent = "Ingredientes: ";
-                pIng.append(strongIng, document.createTextNode(plato.receta_ingredientes));
-                panel.appendChild(pIng);
+            function agregarLineaReceta(etiqueta, texto) {
+                const p = document.createElement("p");
+                p.className = "menu-receta-linea";
+                const strong = document.createElement("strong");
+                strong.textContent = etiqueta;
+                p.append(strong, document.createTextNode(texto));
+                panel.appendChild(p);
             }
 
+            if (plato.receta_ingredientes) {
+                agregarLineaReceta("Ingredientes: ", plato.receta_ingredientes);
+            }
             if (plato.receta_pasos_elaboracion) {
-                const pPasos = document.createElement("p");
-                pPasos.className = "menu-receta-linea";
-                const strongPasos = document.createElement("strong");
-                strongPasos.textContent = "Preparación: ";
-                pPasos.append(strongPasos, document.createTextNode(plato.receta_pasos_elaboracion));
-                panel.appendChild(pPasos);
+                agregarLineaReceta("Preparación: ", plato.receta_pasos_elaboracion);
             }
         }
 
@@ -199,43 +194,32 @@ document.addEventListener("DOMContentLoaded", function () {
             bebidas: []
         };
 
-        let i = 0;
-        while (i < platos.length) {
-            const plato = platos[i];
+        for (const plato of platos) {
             if (plato.disponible !== false) {
-                const clave = normalizarCategoria(plato.categoria);
-                grupos[clave].push(plato);
+                grupos[normalizarCategoria(plato.categoria)].push(plato);
             }
-            i = i + 1;
         }
 
-        let j = 0;
-        while (j < SECCIONES.length) {
-            const sec = SECCIONES[j];
+        for (const sec of SECCIONES) {
             const items = grupos[sec.clave];
+            if (!items || !items.length) continue;
 
-            if (items && items.length > 0) {
-                const bloque = document.createElement("section");
-                bloque.className = "menu-categoria-bloque";
+            const bloque = document.createElement("section");
+            bloque.className = "menu-categoria-bloque";
 
-                const h2 = document.createElement("h2");
-                h2.className = "menu-categoria-titulo";
-                h2.textContent = sec.titulo;
+            const h2 = document.createElement("h2");
+            h2.className = "menu-categoria-titulo";
+            h2.textContent = sec.titulo;
 
-                const grid = document.createElement("div");
-                grid.className = "menu-grid";
+            const grid = document.createElement("div");
+            grid.className = "menu-grid";
 
-                let k = 0;
-                while (k < items.length) {
-                    grid.appendChild(crearTarjeta(items[k]));
-                    k = k + 1;
-                }
-
-                bloque.append(h2, grid);
-                contenedor.appendChild(bloque);
+            for (const item of items) {
+                grid.appendChild(crearTarjeta(item));
             }
 
-            j = j + 1;
+            bloque.append(h2, grid);
+            contenedor.appendChild(bloque);
         }
     }
 

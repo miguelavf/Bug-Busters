@@ -1,7 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
     // Endpoints del backend y clave de localStorage para recordar qué reseñas se crearon acá
-    const API_RESENIAS = "http://localhost:3000/api/resenias";
-    const API_MENU = "http://localhost:3000/api/menu";
+    const API_BASE_URL =
+    window.location.port === "8080" || window.location.port === ""
+        ? "/api"
+        : "http://localhost:3000/api";
+    const API_RESENIAS = `${API_BASE_URL}/resenias`;
+    const API_MENU = `${API_BASE_URL}/menu`;
     const STORAGE_KEY = "el_cuervo_resenias_propias";
 
     const listaContenedor = document.getElementById("resenias-lista");
@@ -21,6 +25,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const listaValidacion = document.createElement("ul");
     listaValidacion.className = "lista-validacion";
     formulario.appendChild(listaValidacion);
+
+    const errorServidor = document.createElement("p");
+    errorServidor.className = "mensaje-error-form";
+    formulario.appendChild(errorServidor);
 
     // Diccionario { [idPlato]: nombrePlato } para mostrar el nombre del plato en cada tarjeta
     const nombresPlatos = {};
@@ -49,18 +57,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function esReseniaPropia(id) {
-        const ids = obtenerIdsPropios();
-        let encontrada = false;
-        let i = 0;
-
-        while (i < ids.length) {
-            if (Number(ids[i]) === Number(id)) {
-                encontrada = true;
-            }
-            i = i + 1;
-        }
-
-        return encontrada;
+        return obtenerIdsPropios().some((item) => Number(item) === Number(id));
     }
 
     function registrarIdPropio(id) {
@@ -72,17 +69,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function quitarIdPropio(id) {
-        const idsActuales = obtenerIdsPropios();
-        const nuevosIds = [];
-        let i = 0;
-
-        while (i < idsActuales.length) {
-            if (Number(idsActuales[i]) !== Number(id)) {
-                nuevosIds.push(Number(idsActuales[i]));
-            }
-            i = i + 1;
-        }
-
+        const nuevosIds = obtenerIdsPropios()
+            .map(Number)
+            .filter((item) => item !== Number(id));
         guardarIdsPropios(nuevosIds);
     }
 
@@ -131,6 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
         listaValidacion.innerHTML = "";
+        errorServidor.textContent = "";
     }
 
     function validarFormularioResenia(mostrarLista = true) {
@@ -304,18 +294,13 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             const data = await res.json();
             const platos = Array.isArray(data) ? data : (Array.isArray(data.menu) ? data.menu : []);
-            let i = 0;
-
-            while (i < platos.length) {
-                const plato = platos[i];
+            for (const plato of platos) {
                 nombresPlatos[plato.id] = plato.nombre;
 
                 const option = document.createElement("option");
                 option.value = plato.id;
                 option.textContent = plato.nombre;
                 selectMenu.appendChild(option);
-
-                i = i + 1;
             }
         } catch (err) {
             const optionError = document.createElement("option");
@@ -340,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
                 await cargarResenias();
             } catch (err) {
-                alert("No se pudo eliminar la reseña de la base de datos.");
+                errorServidor.textContent = "No se pudo eliminar la reseña de la base de datos.";
             }
         }
     }
@@ -361,7 +346,7 @@ document.addEventListener("DOMContentLoaded", function () {
         header.append(cliente, puntaje);
 
         const detalle = document.createElement("p");
-        const nombrePlato = nombresPlatos[resenia.menu_id] || `Plato #${resenia.menu_id}`;
+        const nombrePlato = nombresPlatos[resenia.menu_id] || "Plato no disponible";
         const textoRecomienda = resenia.recomendada ? "Recomendada" : "No recomendada";
         const fechaRaw = resenia.fecha || resenia.fecha_creacion || resenia.created_at || "";
         const fechaLimpia = formatearFecha(fechaRaw);
@@ -410,10 +395,8 @@ document.addEventListener("DOMContentLoaded", function () {
             vacio.textContent = "Todavía no hay reseñas cargadas.";
             listaContenedor.appendChild(vacio);
         } else {
-            let i = 0;
-            while (i < resenias.length) {
-                listaContenedor.appendChild(crearTarjetaResenia(resenias[i]));
-                i = i + 1;
+            for (const resenia of resenias) {
+                listaContenedor.appendChild(crearTarjetaResenia(resenia));
             }
         }
     }
@@ -521,9 +504,9 @@ document.addEventListener("DOMContentLoaded", function () {
             cerrarFormulario();
             await cargarResenias();
         } catch (err) {
-            alert(err.message || (esEdicion
+            errorServidor.textContent = err.message || (esEdicion
                 ? "No se pudo actualizar la reseña en la base de datos."
-                : "No se pudo guardar la reseña en la base de datos."));
+                : "No se pudo guardar la reseña en la base de datos.");
         }
     });
 

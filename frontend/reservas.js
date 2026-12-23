@@ -1,7 +1,11 @@
 document.addEventListener("DOMContentLoaded", function () {
     // Endpoints de reservas y mesas del backend y clave de localStorage para marcar reservas creadas acá
-    const API_RESERVAS = "http://localhost:3000/api/reservas";
-    const API_MESAS = "http://localhost:3000/api/mesas";
+    const API_BASE_URL =
+    window.location.port === "8080" || window.location.port === ""
+        ? "/api"
+        : "http://localhost:3000/api";
+    const API_RESERVAS = `${API_BASE_URL}/reservas`;
+    const API_MESAS = `${API_BASE_URL}/mesas`;
     const STORAGE_KEY = "el_cuervo_reservas_propias";
 
     // Franjas de apertura del local según el footer: 11:00 a 16:00 y 18:30 a 01:00 cada 30 minutos
@@ -42,6 +46,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const listaValidacion = document.createElement("ul");
     listaValidacion.className = "lista-validacion";
     formulario.appendChild(listaValidacion);
+
+    const errorServidor = document.createElement("p");
+    errorServidor.className = "mensaje-error-form";
+    formulario.appendChild(errorServidor);
 
     // Caché en memoria de reservas cargadas, mesas habilitadas y diccionario { [idMesa]: objetoMesa }
     let reservasActuales = [];
@@ -117,18 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function esReservaPropia(id) {
-        const ids = obtenerIdsPropios();
-        let encontrada = false;
-        let i = 0;
-
-        while (i < ids.length) {
-            if (Number(ids[i]) === Number(id)) {
-                encontrada = true;
-            }
-            i = i + 1;
-        }
-
-        return encontrada;
+        return obtenerIdsPropios().some((item) => Number(item) === Number(id));
     }
 
     function registrarIdPropio(id) {
@@ -140,17 +137,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function quitarIdPropio(id) {
-        const idsActuales = obtenerIdsPropios();
-        const nuevosIds = [];
-        let i = 0;
-
-        while (i < idsActuales.length) {
-            if (Number(idsActuales[i]) !== Number(id)) {
-                nuevosIds.push(Number(idsActuales[i]));
-            }
-            i = i + 1;
-        }
-
+        const nuevosIds = obtenerIdsPropios()
+            .map(Number)
+            .filter((item) => item !== Number(id));
         guardarIdsPropios(nuevosIds);
     }
 
@@ -199,82 +188,59 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function esHorarioAperturaValido(hora) {
-        const horaNormalizada = normalizarHora(hora);
-        let valida = false;
-        let i = 0;
-
-        while (i < HORARIOS_APERTURA.length) {
-            if (HORARIOS_APERTURA[i] === horaNormalizada) {
-                valida = true;
-            }
-            i = i + 1;
-        }
-
-        return valida;
+        return HORARIOS_APERTURA.includes(normalizarHora(hora));
     }
 
-    function poblarSelectHorarios(selectEl, incluirVacio) {
+    function poblarSelectHorarios(selectEl, esBuscador, fechaSeleccionada = "") {
         if (!selectEl) return;
+        const valorPrevio = selectEl.value;
         selectEl.innerHTML = "";
 
-        if (incluirVacio) {
-            const optTodos = document.createElement("option");
-            optTodos.value = "";
-            optTodos.textContent = "Todos los horarios de apertura";
-            selectEl.appendChild(optTodos);
-        } else {
-            const optDefault = document.createElement("option");
-            optDefault.value = "";
-            optDefault.textContent = "Seleccionar hora...";
-            optDefault.disabled = true;
-            optDefault.selected = true;
-            selectEl.appendChild(optDefault);
-        }
+        const optDefault = document.createElement("option");
+        optDefault.value = "";
+        optDefault.textContent = esBuscador
+            ? "Todos los horarios disponibles para hacer una reserva..."
+            : "Seleccionar hora...";
+        optDefault.disabled = true;
+        optDefault.selected = true;
+        selectEl.appendChild(optDefault);
 
-        let i = 0;
-        while (i < HORARIOS_APERTURA.length) {
-            const hora = HORARIOS_APERTURA[i];
+        for (const hora of HORARIOS_APERTURA) {
+            const yaPaso = Boolean(fechaSeleccionada && esHorarioPasadoHoy(fechaSeleccionada, hora));
             const option = document.createElement("option");
             option.value = hora;
-            option.textContent = `${hora} hs`;
+            option.textContent = yaPaso ? `${hora} hs (pasado)` : `${hora} hs`;
+            option.disabled = yaPaso;
             selectEl.appendChild(option);
-            i = i + 1;
+        }
+
+        // Mantiene la hora elegida solo si sigue disponible para la nueva fecha
+        if (valorPrevio && (!fechaSeleccionada || !esHorarioPasadoHoy(fechaSeleccionada, valorPrevio))) {
+            selectEl.value = valorPrevio;
         }
     }
 
     function hayConflictoReserva(mesaId, fecha, hora, idExcluir) {
         const fechaBuscada = normalizarFecha(fecha);
         const horaBuscada = normalizarHora(hora);
-        let conflicto = false;
-        let i = 0;
-
-        while (i < reservasActuales.length) {
-            const r = reservasActuales[i];
+        return reservasActuales.some((r) => {
             const esLaMisma = idExcluir !== null && idExcluir !== undefined && Number(r.id) === Number(idExcluir);
-            const mismaMesa = Number(r.mesa_id) === Number(mesaId);
-            const mismaFecha = normalizarFecha(r.fecha_reserva) === fechaBuscada;
-            const mismaHora = normalizarHora(r.hora_reserva) === horaBuscada;
-
-            if (!esLaMisma && mismaMesa && mismaFecha && mismaHora) {
-                conflicto = true;
-            }
-            i = i + 1;
-        }
-
-        return conflicto;
+            return (
+                !esLaMisma &&
+                Number(r.mesa_id) === Number(mesaId) &&
+                normalizarFecha(r.fecha_reserva) === fechaBuscada &&
+                normalizarHora(r.hora_reserva) === horaBuscada
+            );
+        });
     }
 
     function codigoYaExiste(codigo, idExcluir) {
         const buscado = String(codigo || "").trim().toLowerCase();
         if (!buscado) return false;
-        for (let i = 0; i < reservasActuales.length; i++) {
-            const r = reservasActuales[i];
+        return reservasActuales.some((r) => {
             const esLaMisma = idExcluir !== null && idExcluir !== undefined && Number(r.id) === Number(idExcluir);
-            if (!esLaMisma && String(r.codigo_reserva || "").trim().toLowerCase() === buscado) {
-                return true;
-            }
-        }
-        return false;
+            return !esLaMisma && String(r.codigo_reserva || "").trim().toLowerCase() === buscado;
+        });
     }
 
     function aplicarEstadoCampo(elemento, esValido) {
@@ -294,6 +260,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
         listaValidacion.innerHTML = "";
+        errorServidor.textContent = "";
     }
 
     function actualizarMaxPersonas() {
@@ -475,6 +442,7 @@ document.addEventListener("DOMContentLoaded", function () {
         idReservaEnEdicion = Number(reserva.id);
         selectMesa.value = String(reserva.mesa_id);
         inputFecha.value = normalizarFecha(reserva.fecha_reserva);
+        poblarSelectHorarios(inputHora, false, inputFecha.value);
         inputHora.value = normalizarHora(reserva.hora_reserva);
         inputNombre.value = reserva.nombre_cliente || "";
         inputPersonas.value = reserva.cantidad_personas || 1;
@@ -506,10 +474,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(`HTTP ${res.status}`);
             }
             const mesas = await res.json();
-            let i = 0;
 
-            while (i < mesas.length) {
-                const mesa = mesas[i];
+            for (const mesa of mesas) {
                 infoMesas[mesa.id] = mesa;
 
                 if (mesa.en_servicio !== false) {
@@ -519,7 +485,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     option.textContent = `Mesa ${mesa.numero} (${mesa.sector}, cap. ${mesa.capacidad})`;
                     selectMesa.appendChild(option);
                 }
-                i = i + 1;
             }
         } catch (err) {
             const optionErr = document.createElement("option");
@@ -543,16 +508,9 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const libres = [];
-        let i = 0;
-
-        while (i < mesasDisponibles.length) {
-            const mesa = mesasDisponibles[i];
-            if (!hayConflictoReserva(mesa.id, fecha, hora, null)) {
-                libres.push(`Mesa ${mesa.numero}`);
-            }
-            i = i + 1;
-        }
+        const libres = mesasDisponibles
+          .filter((mesa) => !hayConflictoReserva(mesa.id, fecha, hora, null))
+          .map((mesa) => `Mesa ${mesa.numero}`);
 
         if (libres.length > 0) {
             estadoDisponibilidad.textContent = `Disponibles el ${normalizarFecha(fecha)} a las ${normalizarHora(hora)}: ${libres.join(", ")}.`;
@@ -577,7 +535,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 await cargarReservas();
                 actualizarEstadoDisponibilidad();
             } catch (err) {
-                alert("No se pudo eliminar la reserva de la base de datos.");
+                errorServidor.textContent = "No se pudo eliminar la reserva de la base de datos.";
             }
         }
     }
@@ -587,7 +545,7 @@ document.addEventListener("DOMContentLoaded", function () {
         card.className = "tarjeta-borde";
 
         const mesa = infoMesas[reserva.mesa_id];
-        const textoMesa = mesa ? `Mesa ${mesa.numero} (${mesa.sector})` : `Mesa ID ${reserva.mesa_id}`;
+        const textoMesa = mesa ? `Mesa ${mesa.numero} (${mesa.sector})` : "Mesa no disponible";
 
         const titulo = document.createElement("h3");
         titulo.textContent = `${reserva.nombre_cliente} · ${textoMesa}`;
@@ -645,10 +603,8 @@ document.addEventListener("DOMContentLoaded", function () {
             vacio.textContent = "No hay reservas para mostrar.";
             listaContenedor.appendChild(vacio);
         } else {
-            let i = 0;
-            while (i < lista.length) {
-                listaContenedor.appendChild(crearTarjetaReserva(lista[i]));
-                i = i + 1;
+            for (const reserva of lista) {
+                listaContenedor.appendChild(crearTarjetaReserva(reserva));
             }
         }
     }
@@ -657,24 +613,21 @@ document.addEventListener("DOMContentLoaded", function () {
         const fechaFiltro = buscarFecha.value;
         const horaFiltro = buscarHora.value;
 
+        if (fechaFiltro && (normalizarFecha(fechaFiltro) < obtenerFechaHoyISO() || normalizarFecha(fechaFiltro) > "2027-12-31")) {
+            estadoDisponibilidad.textContent = `Seleccioná una fecha entre hoy (${formatearFecha(obtenerFechaHoyISO())}) y 31/12/2027.`;
+            return;
+        }
+
         if (horaFiltro && !esHorarioAperturaValido(horaFiltro)) {
             estadoDisponibilidad.textContent = "Seleccioná un horario de apertura válido (11:00 a 16:00 o 18:30 a 01:00).";
             return;
         }
 
-        const filtradas = [];
-        let i = 0;
-
-        while (i < reservasActuales.length) {
-            const r = reservasActuales[i];
-            const coincideFecha = !fechaFiltro || normalizarFecha(r.fecha_reserva) === normalizarFecha(fechaFiltro);
-            const coincideHora = !horaFiltro || normalizarHora(r.hora_reserva) === normalizarHora(horaFiltro);
-
-            if (coincideFecha && coincideHora) {
-                filtradas.push(r);
-            }
-            i = i + 1;
-        }
+        const filtradas = reservasActuales.filter((r) => {
+          const coincideFecha = !fechaFiltro || normalizarFecha(r.fecha_reserva) === normalizarFecha(fechaFiltro);
+          const coincideHora = !horaFiltro || normalizarHora(r.hora_reserva) === normalizarHora(horaFiltro);
+          return coincideFecha && coincideHora;
+      });
 
         renderizarReservas(filtradas);
         actualizarEstadoDisponibilidad();
@@ -730,9 +683,19 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    buscarFecha.addEventListener("change", function () {
+        poblarSelectHorarios(buscarHora, true, buscarFecha.value);
+    });
+
+    inputFecha.addEventListener("change", function () {
+        poblarSelectHorarios(inputHora, false, inputFecha.value);
+        validarFormularioReserva(true);
+    });
+
     btnBuscar.addEventListener("click", function () {
         if (buscarFecha.value) {
             inputFecha.value = buscarFecha.value;
+            poblarSelectHorarios(inputHora, false, inputFecha.value);
         }
         if (buscarHora.value && esHorarioAperturaValido(buscarHora.value)) {
             inputHora.value = buscarHora.value;
@@ -745,7 +708,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     btnLimpiar.addEventListener("click", function () {
         buscarFecha.value = "";
-        buscarHora.value = "";
+        poblarSelectHorarios(buscarHora, true, "");
         estadoDisponibilidad.textContent = "";
         renderizarReservas(reservasActuales);
     });
@@ -754,6 +717,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (formulario.hidden) {
             if (buscarFecha.value && !inputFecha.value) {
                 inputFecha.value = buscarFecha.value;
+                poblarSelectHorarios(inputHora, false, inputFecha.value);
             }
             if (buscarHora.value && esHorarioAperturaValido(buscarHora.value)) {
                 inputHora.value = buscarHora.value;
@@ -819,16 +783,20 @@ document.addEventListener("DOMContentLoaded", function () {
             cerrarFormulario();
             await cargarReservas();
         } catch (err) {
-            alert(err.message || (esEdicion
+            errorServidor.textContent = err.message || (esEdicion
                 ? "No se pudo actualizar la reserva en la base de datos."
-                : "No se pudo guardar la reserva en la base de datos."));
+                : "No se pudo guardar la reserva en la base de datos.");
         }
     });
 
-    inputFecha.min = obtenerFechaHoyISO();
+    const hoyISO = obtenerFechaHoyISO();
+    inputFecha.min = hoyISO;
     inputFecha.max = "2027-12-31";
-    poblarSelectHorarios(buscarHora, true);
-    poblarSelectHorarios(inputHora, false);
+    buscarFecha.min = hoyISO;
+    buscarFecha.max = "2027-12-31";
+    
+    poblarSelectHorarios(buscarHora, true, buscarFecha.value);
+    poblarSelectHorarios(inputHora, false, inputFecha.value);
 
     cargarMesas().then(function () {
         cargarReservas();
