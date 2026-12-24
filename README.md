@@ -260,6 +260,13 @@ El proyecto fue desarrollado por el siguiente equipo:
 
 ---
 
+## 🤖 Uso de Inteligencia Artificial
+
+Durante el desarrollo de este proyecto se utilizaron asistentes de IA (como Gemini y ChatGPT) como herramienta de apoyo para consultas puntuales, revisión de código y validación de errores. Todo el código incluido en el repositorio fue revisado, comprendido y probado por los integrantes del grupo para su correcta defensa y mantenimiento.
+
+---
+
+
 <p align="center">
 
   **🔥 El Cuervo Parrilla**
