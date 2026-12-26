@@ -1,4 +1,3 @@
-
 # 🔥 El Cuervo Parrilla
 
 **El Cuervo Parrilla** es una aplicación web diseñada para gestionar la información y los servicios de un restaurante especializado en parrilla.
@@ -17,9 +16,9 @@ La aplicación cuenta con una arquitectura cliente-servidor compuesta por:
 ## 📋 Funcionalidades principales
 
 - 🍽️ **Menú:** visualización de platos organizados por categorías.
-- 📅 **Reservas:** consulta de disponibilidad y creación de reservas.
-- ⭐ **Reseñas:** publicación y eliminación de reseñas de platos.
-- 👥 **Personal:** consulta de empleados y sus respectivos turnos.
+- 📅 **Reservas:** consulta de disponibilidad, creación, edición y eliminación de reservas.
+- ⭐ **Reseñas:** publicación, edición y eliminación de reseñas de platos.
+- 👥 **Personal:** consulta, creación, edición y eliminación de empleados y sus respectivos turnos.
 - 🔌 **API REST:** gestión e intercambio de información entre el frontend y el backend.
 - 🗄️ **Base de datos:** inicialización automática del esquema y carga de datos de ejemplo.
 
@@ -55,7 +54,7 @@ Para ejecutar el proyecto es necesario tener instalados:
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/miguelavf/Bug-Busters.git
+git clone [https://github.com/miguelavf/Bug-Busters.git](https://github.com/miguelavf/Bug-Busters.git)
 cd Bug-Busters
 ```
 
@@ -115,6 +114,7 @@ El módulo de reservas permite:
 - Buscar disponibilidad según fecha y horario.
 - Seleccionar una mesa disponible.
 - Crear nuevas reservas.
+- Editar y actualizar reservas realizadas desde el navegador.
 - Cancelar reservas realizadas desde el navegador.
 
 **Horarios disponibles:**
@@ -132,6 +132,7 @@ Los usuarios pueden interactuar con las reseñas de los platos mediante las sigu
 - Ingresar un nombre y una calificación.
 - Agregar comentarios.
 - Indicar si recomiendan el plato.
+- Editar y actualizar reseñas creadas desde el navegador.
 - Eliminar reseñas creadas desde el navegador.
 
 ### 🔐 Acceso interno
@@ -140,7 +141,7 @@ El sistema dispone de una sección de acceso interno que permite consultar infor
 
 Para acceder, es necesario ingresar la palabra clave configurada en el sistema.
 
-Una vez validada, se pueden consultar las tablas de:
+Una vez validada, se pueden consultar, agregar, editar/actualizar y eliminar registros en las tablas de:
 
 - Empleados.
 - Turnos.
@@ -276,3 +277,4 @@ Durante el desarrollo de este proyecto se utilizaron asistentes de IA (como Gemi
 </p>
 
 ---
+````[cite: 30]
