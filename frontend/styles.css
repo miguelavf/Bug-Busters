@@ -522,7 +522,7 @@ body {
 
 .tabla-contenedor {
     width: 100%;
-    overflow-x: visible;
+    overflow-x: auto;
 }
 
 .tabla-datos {
@@ -545,6 +545,8 @@ body {
     padding: 9px 10px;
     border-bottom: 1px solid #e2e4ec;
     vertical-align: middle;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .tabla-datos tbody tr:nth-child(even) { background-color: #f8f9fc; }
@@ -690,6 +692,8 @@ body {
     font-weight: 500;
     text-align: left;
     cursor: pointer;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .lista-checks-empleados input[type="checkbox"] {

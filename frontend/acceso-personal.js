@@ -473,8 +473,8 @@ function validarEmpleado(form) {
         {
             input: form.elements["nombre"],
             campo: "Nombre",
-            ok: nombre.length >= 3 && /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$/.test(nombre),
-            error: "Debe tener al menos 3 letras y contener solo letras y un único espacio entre palabras."
+            ok: nombre.length >= 3 && nombre.length <= 50 && /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$/.test(nombre),
+            error: "Debe tener entre 3 y 50 letras y contener solo letras y un único espacio entre palabras."
         },
         {
             input: form.elements["dni"],
