@@ -6,6 +6,8 @@ const { inicializarEsquema } = pool;
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
+const CLAVE_ACCESO_PERSONAL = process.env.CLAVE_ACCESO_PERSONAL || "CICLON1908";
+const CLAVE_ACCESO_PEKE = process.env.CLAVE_ACCESO_PEKE || "PEKE";
 
 app.use(cors());
 app.use(express.json());
@@ -272,6 +274,28 @@ app.get("/api/health", async (req, res) => {
   } catch (err) {
     return res.status(500).json({ status: "error", database: "disconnected" });
   }
+});
+
+app.post("/api/acceso/verificar", (req, res) => {
+  const clave = String(req.body?.clave || "").trim();
+
+  if (!clave) {
+    return res.status(400).json({ acceso: "denegado", error: "Ingresá una palabra clave." });
+  }
+
+  const claveBuf = Buffer.from(clave);
+  const personalBuf = Buffer.from(CLAVE_ACCESO_PERSONAL);
+  const pekeBuf = Buffer.from(CLAVE_ACCESO_PEKE);
+
+  if (claveBuf.length === personalBuf.length && crypto.timingSafeEqual(claveBuf, personalBuf)) {
+    return res.status(200).json({ acceso: "personal" });
+  }
+
+  if (claveBuf.length === pekeBuf.length && crypto.timingSafeEqual(claveBuf, pekeBuf)) {
+    return res.status(200).json({ acceso: "peke" });
+  }
+
+  return res.status(401).json({ acceso: "denegado", error: "Palabra clave incorrecta." });
 });
 
 registrarCrud(["/api/menu", "/api/comidas"], {
