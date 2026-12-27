@@ -1,5 +1,4 @@
-// Clave esperada y referencias a los elementos del formulario y panel de personal
-const PALABRA_CLAVE = "CICLON1908";
+// Referencias a los elementos del formulario y panel de personal (la clave se valida en el backend)
 const API_BASE_URL =
     window.location.port === "8080" || window.location.port === ""
         ? "/api"
@@ -9,7 +8,6 @@ const btnValidar = document.getElementById("btn-validar-clave");
 const mensajeClave = document.getElementById("mensaje-clave");
 const btnIrPanel = document.getElementById("btn-ir-panel");
 const seccionTablas = document.getElementById("seccion-tablas-personal");
-const PALABRA_CLAVE_PEKE = "PEKE";
 const seccionPeke = document.getElementById("seccion-peke");
 const btnIrPeke = document.getElementById("btn-ir-peke");
 const btnOcultarPeke = document.getElementById("btn-ocultar-peke");
@@ -31,9 +29,8 @@ const DIAS_SEMANA_CANONICOS = new Map([
     ["domingo", "Domingo"],
 ]);
 
-// Bandera en memoria: solo pasa a true al acertar la clave en la sesión actual
-let claveValidada = false;
-let clavePekeValidada = false;
+// Tipo de acceso confirmado por el backend en la sesión actual ("personal" | "peke" | null)
+let accesoConfirmado = null;
 
 // Cachés e IDs en edición (null = modo alta / POST, número = modo actualización / PUT)
 let empleadosCache = [];
@@ -59,8 +56,7 @@ function ocultarPanelPeke() {
 
 // Restablece el formulario y oculta tanto los botones de acceso como ambos paneles
 function resetearEstadoAcceso() {
-    claveValidada = false;
-    clavePekeValidada = false;
+    accesoConfirmado = null;
     ocultarPanelPeke();
     cancelarEdicionEmpleado();
     cancelarEdicionTurno();
@@ -82,30 +78,53 @@ function resetearEstadoAcceso() {
     }
 }
 
-// Compara el valor ingresado (exacto en mayúsculas) contra PALABRA_CLAVE o PALABRA_CLAVE_PEKE
-function verificarPalabraClave() {
+// Valida la palabra clave contra el backend para no exponerla en el navegador
+async function verificarPalabraClave() {
     const valorIngresado = inputClave.value.trim();
-    claveValidada = false;
-    clavePekeValidada = false;
+    accesoConfirmado = null;
     btnIrPanel.style.display = "none";
     if (btnIrPeke) btnIrPeke.style.display = "none";
 
-    if (valorIngresado === PALABRA_CLAVE) {
-        ocultarPanelPeke();
-        claveValidada = true;
-        mensajeClave.textContent = "Palabra clave correcta. Ya podés ver las tablas.";
-        mensajeClave.className = "mensaje-clave ok";
-        btnIrPanel.style.display = "inline-block";
-    } else if (valorIngresado === PALABRA_CLAVE_PEKE) {
-        seccionTablas.style.display = "none";
-        clavePekeValidada = true;
-        mensajeClave.textContent = "Palabra clave correcta. Ya podés ver el mensaje especial.";
-        mensajeClave.className = "mensaje-clave ok";
-        if (btnIrPeke) btnIrPeke.style.display = "inline-block";
-    } else {
+    if (!valorIngresado) {
         ocultarPanelPeke();
         seccionTablas.style.display = "none";
-        mensajeClave.textContent = "Palabra clave incorrecta.";
+        mensajeClave.textContent = "Ingresá una palabra clave.";
+        mensajeClave.className = "mensaje-clave error";
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/acceso/verificar`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clave: valorIngresado }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.acceso === "personal") {
+            ocultarPanelPeke();
+            accesoConfirmado = "personal";
+            mensajeClave.textContent = "Palabra clave correcta. Ya podés ver las tablas.";
+            mensajeClave.className = "mensaje-clave ok";
+            btnIrPanel.style.display = "inline-block";
+        } else if (res.ok && data.acceso === "peke") {
+            seccionTablas.style.display = "none";
+            accesoConfirmado = "peke";
+            mensajeClave.textContent = "Palabra clave correcta. Ya podés ver el mensaje especial.";
+            mensajeClave.className = "mensaje-clave ok";
+            if (btnIrPeke) btnIrPeke.style.display = "inline-block";
+        } else {
+            ocultarPanelPeke();
+            seccionTablas.style.display = "none";
+            mensajeClave.textContent = data.error || "Palabra clave incorrecta.";
+            mensajeClave.className = "mensaje-clave error";
+        }
+    } catch (err) {
+        console.error("Error al verificar palabra clave:", err);
+        ocultarPanelPeke();
+        seccionTablas.style.display = "none";
+        mensajeClave.textContent = "No se pudo verificar la palabra clave con el servidor.";
         mensajeClave.className = "mensaje-clave error";
     }
 }
@@ -351,8 +370,14 @@ inputClave.addEventListener("keydown", (e) => {
     }
 });
 
+inputClave.addEventListener("input", () => {
+    accesoConfirmado = null;
+    btnIrPanel.style.display = "none";
+    if (btnIrPeke) btnIrPeke.style.display = "none";
+});
+
 btnIrPanel.addEventListener("click", () => {
-    if (!claveValidada || inputClave.value.trim() !== PALABRA_CLAVE) {
+    if (accesoConfirmado !== "personal") {
         verificarPalabraClave();
         return;
     }
@@ -369,7 +394,7 @@ btnOcultarPanel.addEventListener("click", () => {
 });
 
 btnIrPeke?.addEventListener("click", () => {
-    if (!clavePekeValidada || inputClave.value.trim() !== PALABRA_CLAVE_PEKE) {
+    if (accesoConfirmado !== "peke") {
         verificarPalabraClave();
         return;
     }

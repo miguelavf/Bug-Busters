@@ -96,7 +96,7 @@ docker compose down -v
 
 ### 🏠 Página principal
 
-Presenta información general sobre el restaurante, sus productos y los horarios de atención; además, desde la página principal se puede acceder al manejo de empleados y turnos ingresando la clave CICLÓN1908.
+Presenta información general sobre el restaurante, sus productos y los horarios de atención; además, desde la página principal se puede acceder al manejo de empleados y turnos ingresando la clave CICLON1908.
 
 ### 🍖 Menú
 

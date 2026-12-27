@@ -836,3 +836,170 @@ body {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.12); }
 }
+
+/* Diseño responsive estándar para teléfonos celulares */
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+        padding: 10px 12px;
+        gap: 6px;
+    }
+
+    .logo-container {
+        justify-content: center;
+        padding: 4px 0;
+    }
+
+    .navbar-title {
+        width: 150px;
+        height: auto;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .navbar .nav-links a {
+        padding: 10px 10px;
+        font-size: 16px;
+    }
+
+    .panel-marco {
+        margin: 16px auto 40px;
+        padding: 16px;
+        border-radius: 8px;
+    }
+
+    .titulo-seccion {
+        font-size: 22px;
+    }
+
+    .tarjeta-borde {
+        padding: 16px;
+    }
+
+    .split-section,
+    .split-section.reverse {
+        grid-template-columns: 1fr;
+        margin: 28px auto;
+        padding: 0 16px;
+        gap: 20px;
+    }
+
+    .split-section.reverse .split-img,
+    .split-section.reverse .split-text {
+        order: initial;
+    }
+
+    .split-img .larga,
+    .split-img .cuadrada,
+    .split-img .ancha {
+        height: 240px;
+    }
+
+    .intro-title {
+        max-width: 240px;
+        margin: 0 auto 14px;
+    }
+
+    .main.menu-page,
+    .menu-page.panel-marco {
+        padding: 28px 14px 44px;
+    }
+
+    .menu-page .menu-titulo,
+    .menu-page .titulo-seccion {
+        font-size: 28px;
+        margin-bottom: 28px;
+    }
+
+    .menu-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .menu-card {
+        min-height: auto;
+    }
+
+    .acceso-personal-section {
+        padding: 0 12px;
+    }
+
+    .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    #form-empleado,
+    #form-turno {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    #form-empleado label,
+    #form-turno label {
+        text-align: left;
+        white-space: normal;
+    }
+
+    .tabla-contenedor {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tabla-datos .fila-acciones {
+        flex-wrap: wrap;
+    }
+
+    .panel-peke {
+        min-height: 70vh;
+        padding: 64px 14px;
+    }
+
+    .peke-btn-ocultar {
+        top: 14px;
+        right: 14px;
+    }
+
+    .footer {
+        height: auto;
+        padding: 28px 16px;
+    }
+
+    .footer-columns {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .footer-col:not(:last-child) {
+        border-right: none;
+        border-bottom: 1px dashed var(--color-primary);
+        padding-right: 0;
+        padding-bottom: 20px;
+    }
+
+    .footer-col:not(:first-child) {
+        padding-left: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar .nav-links a {
+        font-size: 14px;
+        padding: 8px 8px;
+    }
+
+    .fila-acciones {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-col .btn-rojo,
+    .form-col .btn-outline {
+        align-self: stretch;
+    }
+}
