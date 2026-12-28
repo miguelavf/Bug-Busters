@@ -53,7 +53,7 @@ CREATE TABLE reservas (
     codigo_reserva VARCHAR(100) UNIQUE NOT NULL CHECK (
         length(trim(codigo_reserva)) >= 4 AND codigo_reserva ~ '^[A-Za-z0-9-]+$'
     ),
-    nombre_cliente VARCHAR(100) NOT NULL CHECK (
+    nombre_cliente VARCHAR(50) NOT NULL CHECK (
         length(trim(nombre_cliente)) >= 3 AND nombre_cliente ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'
     ),
     cantidad_personas SMALLINT NOT NULL CHECK (cantidad_personas BETWEEN 1 AND 15),
@@ -68,7 +68,7 @@ CREATE TABLE reservas (
 /* ENTIDAD: EMPLEADOS */
 CREATE TABLE empleados (
     id SERIAL PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL CHECK (
+    nombre VARCHAR(50) NOT NULL CHECK (
         length(trim(nombre)) >= 3 AND nombre ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'
     ),
     dni BIGINT UNIQUE NOT NULL CHECK (dni BETWEEN 1000000 AND 99999999),
@@ -110,7 +110,7 @@ ON turnos (
 CREATE TABLE resenias (
     id SERIAL PRIMARY KEY,
     menu_id INT NOT NULL REFERENCES menu(id),
-    nombre_cliente VARCHAR(100) NOT NULL CHECK (
+    nombre_cliente VARCHAR(50) NOT NULL CHECK (
         length(trim(nombre_cliente)) >= 3 AND nombre_cliente ~ '^[A-Za-zÁÉÍÓÚáéíóúÑñ]+( [A-Za-zÁÉÍÓÚáéíóúÑñ]+)*$'
     ),
     calificacion SMALLINT NOT NULL CHECK (calificacion BETWEEN 1 AND 10),

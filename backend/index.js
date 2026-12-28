@@ -68,8 +68,11 @@ function responderErrorDb(res, err) {
   if (err.code === "23503") {
     return res.status(400).json({ error: "El registro relacionado (FK) no existe", detalle: err.detail });
   }
-  if (err.code === "23502" || err.code === "22P02" || err.code === "22007") {
-    return res.status(400).json({ error: "Faltan datos o tienen formato inválido", detalle: err.message });
+  if (err.code === "23502" || err.code === "22P02" || err.code === "22007" || err.code === "22001") {
+    const msg = err.code === "22001"
+      ? "El texto ingresado supera el máximo de caracteres permitido."
+      : "Faltan datos o tienen formato inválido";
+    return res.status(400).json({ error: msg, detalle: err.message });
   }
   console.error("Error de base de datos:", err);
   return res.status(500).json({ error: "Error interno al consultar la base de datos" });

@@ -140,14 +140,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const nombreVal = inputNombre.value.trim();
         const nombreOk = nombreVal.length >= 3 &&
-            nombreVal.length <= 100 &&
+            nombreVal.length <= 50 &&
             REGEX_NOMBRE.test(nombreVal);
         aplicarEstadoCampo(inputNombre, nombreOk);
         resultados.push({
             ok: nombreOk,
             texto: nombreOk
                 ? "Nombre: Válido."
-                : "Nombre: Mínimo 3 letras, solo letras y espacios simples (sin números ni símbolos)."
+                : "Nombre: Entre 3 y 50 letras, solo letras y espacios simples (sin números ni símbolos)."
         });
         if (!nombreOk) todoOk = false;
 
