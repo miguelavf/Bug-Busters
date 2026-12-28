@@ -426,12 +426,28 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     inputCalificacion.addEventListener("input", function () {
-        const nota = Number(inputCalificacion.value);
-        if (inputCalificacion.value.trim() !== "" && Number.isInteger(nota) && nota >= 1 && nota <= 10) {
-            checkRecomendada.checked = nota >= 6;
-        }
-        validarFormularioResenia(true);
+    const soloDigitos = inputCalificacion.value.replace(/\D/g, "");
+    inputCalificacion.value = soloDigitos.slice(0, 2);
+    const nota = Number(inputCalificacion.value);
+    if (inputCalificacion.value.trim() !== "" && Number.isInteger(nota) && nota >= 1 && nota <= 10) {
+        checkRecomendada.checked = nota >= 6;
+    }
+    validarFormularioResenia(true);
     });
+
+    function bloquearTeclasNoNumericas(input, permitirDecimal = false) {
+        if (!input) return;
+        input.addEventListener("keydown", (e) => {
+            const teclasBloqueadas = permitirDecimal
+                ? ["e", "E", "+", "-"]
+                : ["e", "E", "+", "-", ".", ","];
+            if (teclasBloqueadas.includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    bloquearTeclasNoNumericas(inputCalificacion, false);
 
     const camposEnTiempoReal = [selectMenu, inputNombre, inputFecha, inputComentario, checkRecomendada];
     for (let i = 0; i < camposEnTiempoReal.length; i++) {

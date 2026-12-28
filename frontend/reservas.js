@@ -669,6 +669,31 @@ document.addEventListener("DOMContentLoaded", function () {
         validarFormularioReserva(true);
     });
 
+    function limitarSoloNumeros(input, maxDigitos) {
+    if (!input) return;
+    input.addEventListener("input", () => {
+        const soloDigitos = input.value.replace(/\D/g, "");
+        input.value = soloDigitos.slice(0, maxDigitos);
+    });
+}
+
+    limitarSoloNumeros(inputPersonas, 2);
+    limitarSoloNumeros(inputTelefono, 15);
+
+    function bloquearTeclasNoNumericas(input, permitirDecimal = false) {
+        if (!input) return;
+        input.addEventListener("keydown", (e) => {
+            const teclasBloqueadas = permitirDecimal
+                ? ["e", "E", "+", "-"]
+                : ["e", "E", "+", "-", ".", ","];
+            if (teclasBloqueadas.includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    bloquearTeclasNoNumericas(inputPersonas, false);
+
     const camposEnTiempoReal = [
         selectMesa, inputFecha, inputHora, inputNombre,
         inputPersonas, inputTelefono, inputCodigo, inputObservaciones

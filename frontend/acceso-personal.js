@@ -147,9 +147,7 @@ function normalizarClaveDia(valor) {
         .replace(/\s+/g, "");
 }
 
-// Arma la lista de empleados para cada turno respetando cantidad_empleados.
-// Primero toma los registros reales de empleados_turnos; si hay menos que el cupo
-// indicado en turno.cantidad_empleados, completa los faltantes rotando el resto de empleados.
+// Arma la lista de empleados para cada turno usando solo los registros reales de empleados_turnos.
 function calcularEmpleadosPorTurno(empleados, turnos, asignacionesDb = []) {
     const empleadosPorId = new Map();
     empleados.forEach((emp) => {
@@ -859,6 +857,53 @@ function vincularValidacionEnVivo(form, fnValidar, contenedorErrores) {
     form.addEventListener("input", handler);
     form.addEventListener("change", handler);
 }
+
+function limitarSoloNumeros(input, maxDigitos) {
+    if (!input) return;
+    input.addEventListener("input", () => {
+        const soloDigitos = input.value.replace(/\D/g, "");
+        input.value = soloDigitos.slice(0, maxDigitos);
+    });
+}
+
+function limitarDecimal(input, maxEnteros, maxDecimales = 2) {
+    if (!input) return;
+    input.addEventListener("input", () => {
+        // Deja solo dígitos y punto decimal
+        let limpio = input.value.replace(/[^0-9.]/g, "");
+        const partes = limpio.split(".");
+        if (partes.length > 2) {
+            limpio = partes[0] + "." + partes.slice(1).join("");
+        }
+        const [enteros, decimales] = limpio.split(".");
+        const entRecortado = enteros.slice(0, maxEnteros);
+        input.value = decimales !== undefined
+            ? `${entRecortado}.${decimales.slice(0, maxDecimales)}`
+            : entRecortado;
+    });
+}
+
+limitarSoloNumeros(formEmpleado.elements["dni"], 8);
+limitarSoloNumeros(formEmpleado.elements["telefono"], 15);
+limitarSoloNumeros(formEmpleado.elements["anio_ingreso"], 4);
+limitarDecimal(formEmpleado.elements["sueldo_mensual"], 7, 2);
+limitarSoloNumeros(formEmpleado.elements["faltas"], 3);
+
+function bloquearTeclasNoNumericas(input, permitirDecimal = false) {
+    if (!input) return;
+    input.addEventListener("keydown", (e) => {
+        const teclasBloqueadas = permitirDecimal
+            ? ["e", "E", "+", "-"]
+            : ["e", "E", "+", "-", ".", ","];
+        if (teclasBloqueadas.includes(e.key)) {
+            e.preventDefault();
+        }
+    });
+}
+
+bloquearTeclasNoNumericas(formEmpleado.elements["anio_ingreso"], false);
+bloquearTeclasNoNumericas(formEmpleado.elements["faltas"], false);
+bloquearTeclasNoNumericas(formEmpleado.elements["sueldo_mensual"], true);
 
 vincularValidacionEnVivo(formEmpleado, validarEmpleado, errorEmpleado);
 vincularValidacionEnVivo(formTurno, validarTurno, errorTurno);
